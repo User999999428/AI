@@ -11,10 +11,12 @@
 실행:  python main.py
        python main.py --ear-threshold 0.18 --drowsy-seconds 2   (기준값을 바꿔서 실행)
        python main.py --away-seconds 8                          (자리 이탈 판단 시간 바꾸기)
+       python main.py --experiment                              (평가 실험 모드: 10분 시간표 안내)
 키:    q = 종료
        c = 보정 (3초 동안 눈을 편하게 뜨고 화면 가운데 보기)
            → 눈 감김 기준값과 '화면을 보는 방향'을 내게 맞게 정한다
        m = 알림 소리 켜기/끄기
+       e = 평가 실험 시작 (--experiment로 실행했을 때)
 
 [개인정보 원칙]
 웹캠 영상은 메모리에서 분석·표시만 하고, 파일로 절대 저장하지 않는다.
@@ -30,13 +32,14 @@ from pathlib import Path
 import cv2
 
 from focuseye import config
-from focuseye.alerts import AlertManager
+from focuseye.alerts import AlertManager, play_alert_sound
 from focuseye.drawing import (
     draw_alert,
     draw_calibration,
     draw_direction,
     draw_drowsy_warning,
     draw_eye_points,
+    draw_experiment,
     draw_eye_state,
     draw_face_landmarks,
     draw_focus,
@@ -44,6 +47,7 @@ from focuseye.drawing import (
     draw_presence,
     draw_status,
 )
+from focuseye.experiment import DEFAULT_SCHEDULE, ExperimentGuide, load_schedule
 from focuseye.eye_state import SCREEN_LEFT_EYE, SCREEN_RIGHT_EYE, EyeStateDetector, eye_points
 from focuseye.face_tracker import FaceTracker
 from focuseye.focus_score import FocusScorer
@@ -69,6 +73,8 @@ def main():
                         help=f"졸음 판단 시간(초) (기본 {config.DROWSY_SECONDS})")
     parser.add_argument("--away-seconds", type=float, default=config.AWAY_SECONDS,
                         help=f"자리 이탈 판단 시간(초) (기본 {config.AWAY_SECONDS})")
+    parser.add_argument("--experiment", nargs="?", const=str(DEFAULT_SCHEDULE), default=None,
+                        help="평가 실험 모드: 시간표를 화면에 안내 (시간표 파일을 생략하면 10분 기본 시간표)")
     args = parser.parse_args()
 
     cap = cv2.VideoCapture(args.camera)
@@ -120,6 +126,14 @@ def main():
     recorder = SessionRecorder(Path(__file__).resolve().parent / config.SESSION_DIR,
                                interval=config.RECORD_INTERVAL_SECONDS)
     print(f"[기록] 숫자만 저장합니다 (사진·영상 저장 안 함): {recorder.path.name}")
+
+    # 평가 실험 모드: 시간표 안내 (프로그램 판단에는 쓰지 않고, 기록에 '정답'으로만 남긴다)
+    experiment = None
+    if args.experiment:
+        experiment = ExperimentGuide(load_schedule(args.experiment))
+        alerts.sound = False  # 활동이 바뀔 때 울리는 소리와 헷갈리지 않게 알림 소리는 끈다
+        print(f"[실험] 평가 실험 모드 ({experiment.total_seconds / 60:.1f}분, 활동 {len(experiment.segments)}개)")
+        print("       1) c 키로 보정  2) e 키로 시작  3) 소리가 날 때마다 화면 아래 안내대로 활동을 바꾸기")
 
     exit_code = 0
     fps = 0.0
@@ -193,7 +207,17 @@ def main():
                 focus = focus_scorer.update(presence, eye_state, direction, now)
 
                 # 6단계: 세션 기록(1초마다 숫자 저장)과 알림
-                recorder.update(now, focus, presence, eye_state, direction)
+                # 평가 실험: 시간표상 지금 할 일 (활동이 바뀌면 소리와 콘솔로 알림)
+                exp = experiment.status(now) if experiment else None
+                if exp and exp.changed:
+                    play_alert_sound()
+                    if exp.running:
+                        print(f"[실험 {exp.segment}/{exp.total}] {exp.instruction_ko}")
+                    elif exp.finished:
+                        print("[실험] 끝! q 키로 종료하면 결과가 저장됩니다. → python tools/eval_experiment.py")
+
+                recorder.update(now, focus, presence, eye_state, direction,
+                                experiment=exp if exp and exp.running else None)
                 alert_message = alerts.update(focus, now)
 
                 # FPS 계산 (부드럽게 보이도록 이전 값과 섞는다)
@@ -214,6 +238,8 @@ def main():
                     if eye_state.is_drowsy:
                         draw_drowsy_warning(frame)
                 draw_alert(frame, alert_message)
+                if experiment:
+                    draw_experiment(frame, exp)
 
                 cv2.imshow(WINDOW_NAME, frame)  # 화면에 보여주기만 하고 저장하지 않음
 
@@ -222,6 +248,8 @@ def main():
                 if key == ord("c"):  # c: 보정 시작 (눈 기준값 + 화면을 보는 방향)
                     eye_detector.start_calibration(now)
                     direction_estimator.start_calibration(now)
+                if key == ord("e") and experiment and not exp.started:  # e: 평가 실험 시작
+                    experiment.start(now)
                 if key == ord("m"):  # m: 알림 소리 켜기/끄기
                     alerts.sound = not alerts.sound
                     print(f"[알림] 소리 {'켬' if alerts.sound else '끔'}")

@@ -255,6 +255,24 @@ def draw_alert(frame, message):
     cv2.putText(frame, message, (x, y), font, scale, (0, 0, 0), thick)
 
 
+def draw_experiment(frame, status):
+    """평가 실험 안내: 지금 할 일, 남은 시간, 다음 할 일을 화면 아래쪽에 크게 보여 준다."""
+    h, w = frame.shape[:2]
+    top, bottom = h - 172, h - 115
+    box = frame[top:bottom, :]
+    box[:] = (box * 0.3).astype(frame.dtype)  # 글씨가 잘 보이게 어둡게
+    if not status.started:
+        line1, line2, color = "EXPERIMENT MODE", "Press c to calibrate, then press e to start", (0, 255, 255)
+    elif status.finished:
+        line1, line2, color = "EXPERIMENT FINISHED", "Press q to quit (results are saved)", (0, 255, 0)
+    else:
+        sec = int(status.seconds_left) + 1
+        line1 = f"[{status.segment}/{status.total}] NOW: {status.instruction_en}  {sec // 60}:{sec % 60:02d}"
+        line2, color = f"NEXT: {status.next_en}", (0, 255, 255)
+    cv2.putText(frame, line1, (10, top + 24), cv2.FONT_HERSHEY_SIMPLEX, 0.62, color, 2)
+    cv2.putText(frame, line2, (10, top + 48), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (220, 220, 220), 1)
+
+
 def draw_status(frame, face_found: bool, fps: float, sound_on: bool = True):
     """왼쪽 위에 얼굴 인식 여부와 FPS(초당 처리 프레임 수)를 쓴다.
 

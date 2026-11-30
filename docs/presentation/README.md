@@ -13,6 +13,7 @@
 | [05_vibe_coding_process.md](05_vibe_coding_process.md) | AI(바이브코딩)로 만든 과정: 프롬프트 의도, 오류를 찾아 고친 기록 | ⑧ 구현 과정 |
 | [06_model_selection.md](06_model_selection.md) | 후보 모델 3개 비교, 입력·정답, 훈련/테스트 나누기, 평가 지표, 결론 기준 | ⑦ 모델 선정 |
 | [07_evaluation_conclusion.md](07_evaluation_conclusion.md) | 성능 평가 그래프 읽는 법, 틀린 사례 분석, 결론 | ⑧ 구현, ⑨ 성능 평가, ⑩ 결론 |
+| [08_experiment.md](08_experiment.md) | 평가 실험: 10분 시간표로 프로그램 전체의 상태 판단 정확도 측정 | ⑨ 성능 평가, ⑩ 결론 |
 | `generated/` | **내 컴퓨터에서 스크립트를 실행하면 자동으로 생기는** 실제 숫자 표와 그래프 | ②~⑩ |
 
 > `generated/` 폴더는 실제 데이터가 있는 컴퓨터에서 아래 명령을 실행해야 생깁니다.
@@ -60,7 +61,17 @@ python tools/eda_report.py
 python tools/train_models.py
 ```
 
-**⑤ 결과 올리기**: `generated/`에는 숫자 요약과 그래프만 들어 있습니다.
+**⑤ 평가 실험 (10분)**: `c` 보정 → `e` 시작 → 화면 안내대로 활동 → 끝나면 `q`
+
+```bash
+python main.py --experiment
+```
+
+```bash
+python tools/eval_experiment.py
+```
+
+**⑥ 결과 올리기**: `generated/`에는 숫자 요약과 그래프만 들어 있습니다.
 
 ```bash
 git add docs/presentation/generated
@@ -85,7 +96,7 @@ git push
 | 5. EDA | 눈 뜸/감음 분포, CEW vs 웹캠, 고개 각도의 영향 | 04, `generated/eda_findings.md`, 그림 2~4 |
 | 6. 모델 선정 | 기준값 규칙 vs 로지스틱 회귀 vs 결정 트리, 선정 이유, 결론 기준 | 06 |
 | 7. 바이브코딩 구현 | 프롬프트 전략, 오류 수정·검증 기록 | 05, 프로그램 화면 |
-| 8. 성능 평가 | 정확도·정밀도·재현율·F1, 혼동행렬, 상황별로 틀린 사례 | 07, `generated/model_results.md`, 그림 5~8 |
+| 8. 성능 평가 | ① 눈 뜸/감음 모델: 정확도·정밀도·재현율·F1, 혼동행렬 ② **실제 상황 실험**: 활동별 정확도, 혼동행렬, 반응 시간 | 07, 08, `generated/model_results.md`, `generated/experiment_results.md`, 그림 5~10 |
 | 9. 결론 | 프로그램에 쓸 방식, 문제 해결 여부, 한계, 개선 방향 | `generated/model_results.md` 7절, 07 |
 | 10. 마무리 | 핵심 3줄 요약, Q&A | |
 

@@ -15,7 +15,9 @@ from pathlib import Path
 
 STATES = ["FOCUSED", "READING", "DISTRACTED", "DROWSY", "AWAY", "UNKNOWN"]
 
-DETAIL_FIELDS = ["time", "elapsed_s", "score", "state", "present", "ear", "gaze_yaw", "gaze_pitch", "head_pitch"]
+# exp_로 시작하는 열: 평가 실험 중일 때만 채운다 (시간표상 지금 해야 할 활동 = 정답). 평소에는 빈칸
+DETAIL_FIELDS = ["time", "elapsed_s", "score", "state", "present", "ear", "gaze_yaw", "gaze_pitch", "head_pitch",
+                 "exp_segment", "exp_t", "exp_activity"]
 SUMMARY_FIELDS = (["start", "end", "minutes", "average_score"]
                   + [f"{s.lower()}_min" for s in STATES]
                   + ["away_count", "drowsy_count", "low_alerts"])
@@ -49,8 +51,11 @@ class SessionRecorder:
         self._last_focus = None
         self.closed = False
 
-    def update(self, now, focus, presence, eye_state, direction):
-        """매 프레임 호출한다. now: time.monotonic() 값."""
+    def update(self, now, focus, presence, eye_state, direction, experiment=None):
+        """매 프레임 호출한다. now: time.monotonic() 값.
+
+        experiment: 평가 실험 중이면 ExperimentStatus (시간표 정보를 함께 기록). 아니면 None.
+        """
         if self._first_now is None:
             self._first_now = now
             self._next_write = now
@@ -79,6 +84,9 @@ class SessionRecorder:
                 "gaze_yaw": _num(direction.gaze_yaw if direction else None, 1),
                 "gaze_pitch": _num(direction.gaze_pitch if direction else None, 1),
                 "head_pitch": _num(direction.head_pitch if direction else None, 1),
+                "exp_segment": experiment.segment if experiment else "",
+                "exp_t": round(experiment.t, 1) if experiment else "",
+                "exp_activity": experiment.activity if experiment else "",
             })
             self._file.flush()  # 바로 파일에 쓴다 (프로그램이 갑자기 꺼져도 기록이 남게)
             if focus.score is not None:

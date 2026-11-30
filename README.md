@@ -164,6 +164,7 @@ python main.py
 | `q` | 종료 |
 | `c` | **보정**: 3초 동안 눈을 편하게 뜨고 **화면 가운데**를 보면 ① 눈 감김 기준값 ② "화면을 보는 방향(0°)"을 내게 맞게 자동으로 정함. 실행할 때마다 한 번 하는 것을 추천 |
 | `m` | 알림 소리 켜기/끄기 (도서관 등 조용한 곳에서) |
+| `e` | 평가 실험 시작 (`--experiment`로 실행했을 때만) |
 
 ### 기준값 바꾸기 (사람마다 다름)
 
@@ -197,6 +198,17 @@ python main.py
 | `ALERT_SOUND` | True | 알림 소리 (실행 중 `m` 키로도 변경) |
 | `LOW_ALERT_COOLDOWN_SECONDS` | 60 | 집중도 낮음 알림을 다시 울리기까지 쉬는 시간(초) |
 | `DROWSY_ALERT_COOLDOWN_SECONDS` | 10 | 졸음 알림 소리를 다시 울리기까지 쉬는 시간(초) |
+
+### 평가 실험 모드 (집중 상태 판단이 맞는지 확인)
+
+정해진 10분 시간표(화면 보기 → 책 보기 → 휴대폰 → 눈 감기 → 자리 비우기 ...)를 화면에 안내하고,
+프로그램의 판단과 시간표(정답)를 함께 기록합니다. 자세한 방법: [docs/presentation/08_experiment.md](docs/presentation/08_experiment.md)
+
+```bash
+python main.py --experiment
+```
+
+`c` 보정 → `e` 시작 → 소리가 날 때마다 화면 아래 안내대로 활동을 바꿈 → 끝나면 `q`. 결과 분석은 `python tools/eval_experiment.py`.
 
 ### 공부 기록 보기 (세션 기록)
 
@@ -322,15 +334,19 @@ AI/
 │   ├── focus_score.py      # 5단계: 상태 분류 + 최근 60초 집중도 점수
 │   ├── alerts.py           # 6단계: 알림 (졸음 시작, 집중도 낮음), 소리
 │   ├── session_log.py      # 6단계: 세션 기록 (1초마다 숫자 CSV, 종료 요약)
+│   ├── experiment.py       # 평가 실험: 시간표 읽기, 지금 할 활동 안내
 │   └── drawing.py          # 화면에 랜드마크·상태 글자 그리기
 ├── tools/
 │   ├── eval_ear_photos.py  # 웹캠 없이 사진(CEW 등)으로 EAR 기준값별 정확도 검증
 │   ├── plot_session.py     # 세션 기록으로 집중도 그래프 그리기
 │   ├── extract_photo_features.py  # 발표: CEW 사진에서 숫자 특징 뽑기
 │   ├── collect_webcam.py   # 발표: 내 웹캠으로 라벨 붙은 숫자 모으기 (사진 저장 안 함)
-│   └── eda_report.py       # 발표: 전처리 + EDA 그래프 + 표 자동 생성
+│   ├── eda_report.py       # 발표: 전처리 + EDA 그래프 + 표 자동 생성
+│   ├── train_models.py     # 발표: 눈 뜸/감음 모델 비교 (규칙·로지스틱·결정 트리)
+│   └── eval_experiment.py  # 평가 실험 분석: 시간표(정답) vs 프로그램 판단
 ├── results/                # 검증 결과 숫자 요약 (CSV, 사진 없음)
 ├── sessions/               # 공부 기록 (숫자 CSV, 자동 생성, git에 안 올림)
+├── experiments/            # 평가 실험 시간표 (schedule_10min.csv)
 ├── docs/
 │   ├── stage2_eye_closure.md  # 눈 감김 감지 원리 (보고서용)
 │   ├── stage3_head_gaze.md # 얼굴·시선 방향 추정 원리, 고개 숙임 문제 (보고서용)

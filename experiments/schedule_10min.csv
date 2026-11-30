@@ -1,0 +1,11 @@
+segment,activity,seconds,instruction_en,instruction_ko
+1,screen,60,Look at the SCREEN (read something on it),화면 보기 (화면의 글을 읽기)
+2,book,60,Read a BOOK on the desk (head down),책상 위 책 읽기 (고개 숙이기)
+3,phone,60,Use your PHONE (hold it in your hand),휴대폰 보기 (손에 들고)
+4,eyes_closed,60,CLOSE your eyes (wait for the beep),눈 감기 (소리가 나면 뜨기)
+5,away,60,LEAVE your seat (come back at the beep),자리 비우기 (소리가 나면 돌아오기)
+6,book,60,Read a BOOK on the desk (head down),책상 위 책 읽기 (고개 숙이기)
+7,screen,60,Look at the SCREEN (read something on it),화면 보기 (화면의 글을 읽기)
+8,eyes_closed,60,CLOSE your eyes (wait for the beep),눈 감기 (소리가 나면 뜨기)
+9,phone,60,Use your PHONE (hold it in your hand),휴대폰 보기 (손에 들고)
+10,away,60,LEAVE your seat (come back at the beep),자리 비우기 (소리가 나면 돌아오기)

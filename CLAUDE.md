@@ -121,6 +121,10 @@ FocusEye+ 작업 시 지켜야 할 규칙. 프로젝트 소개는 README.md 참�
     ② 로지스틱(표준화), ③ 결정 트리(깊이 3). 입력 ear_left, ear_right, head_pitch, head_yaw. 양성 = 감음.
     웹캠은 take 단위로 훈련/테스트 분리(누수 방지), 시드 42. 결론 기준(F1 +0.03, 트리 허용 0.01)은 결과 전에 고정 → 바꾸지 말 것.
     실제 데이터 결과를 확인하기 전에는 프로그램(eye_state.py) 판단 방식을 바꾸지 않는다.
+  - 평가 실험: `main.py --experiment` (+ `e` 키 시작) → `focuseye/experiment.py`가 `experiments/schedule_10min.csv`
+    안내, 활동 바뀔 때 소리. 세션 CSV에 exp_segment/exp_t/exp_activity(정답)만 추가 기록 — 판단 로직에는 절대 쓰지 않는다.
+    실험 중 알림 소리는 끔. `tools/eval_experiment.py`: 활동→정답 ACTIVITY_TRUTH(screen→FOCUSED, book→READING,
+    phone→DISTRACTED, eyes_closed→DROWSY, away→AWAY), 각 활동 처음 6초 제외, 반응 시간 따로, fig9·fig10.
 - `data/`: 외부 데이터셋 (CEW 등). git 제외, 재배포 금지. 컴퓨터마다 직접 받아 넣는다.
 - `setup.bat` / `setup.sh`: 새 컴퓨터용 설치 스크립트 (.venv 생성 + requirements 설치)
 - `run.bat`: Windows 더블클릭 실행 (.venv 켜기 → `python main.py`, 오류 시 창 멈춤)
