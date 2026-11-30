@@ -17,3 +17,6 @@ matplotlib>=3.8
 # 데이터 분석: 발표용 전처리·EDA (tools/eda_report.py)
 # (Python 3.10이면 pip가 알아서 맞는 2.x 버전을 설치한다)
 pandas>=2.0
+
+# 머신러닝: 눈 뜸/감음 분류 모델 비교 (tools/train_models.py)
+scikit-learn>=1.3

@@ -117,6 +117,10 @@ FocusEye+ 작업 시 지켜야 할 규칙. 프로젝트 소개는 README.md 참�
     `data/processed/` (전처리 결과, 커밋 안 됨). 발견한 특징 문장의 결론은 숫자로 정해진다 (고정 문구 금지).
   - 생성 결과에 데이터셋 파일 이름을 넣지 않는다. 가짜 데이터로 테스트한 generated 결과는 커밋하지 않는다.
   - `.gitignore`의 `*.png` 예외는 `docs/presentation/generated/figures/*.png`뿐 (숫자 그래프만).
+  - `tools/train_models.py` → `generated/model_results.md` + fig5~8. 모델: ① EAR<0.18 규칙, (참고) 현재 프로그램 규칙,
+    ② 로지스틱(표준화), ③ 결정 트리(깊이 3). 입력 ear_left, ear_right, head_pitch, head_yaw. 양성 = 감음.
+    웹캠은 take 단위로 훈련/테스트 분리(누수 방지), 시드 42. 결론 기준(F1 +0.03, 트리 허용 0.01)은 결과 전에 고정 → 바꾸지 말 것.
+    실제 데이터 결과를 확인하기 전에는 프로그램(eye_state.py) 판단 방식을 바꾸지 않는다.
 - `data/`: 외부 데이터셋 (CEW 등). git 제외, 재배포 금지. 컴퓨터마다 직접 받아 넣는다.
 - `setup.bat` / `setup.sh`: 새 컴퓨터용 설치 스크립트 (.venv 생성 + requirements 설치)
 - `run.bat`: Windows 더블클릭 실행 (.venv 켜기 → `python main.py`, 오류 시 창 멈춤)

@@ -11,7 +11,9 @@
 | [03_preprocessing.md](03_preprocessing.md) | 전처리 단계와 이유, 전/후 비교 | ⑥ 전처리 |
 | [04_eda.md](04_eda.md) | EDA 그래프 읽는 법, 발견한 특징 | ④ 분석, ⑤ 시각화 |
 | [05_vibe_coding_process.md](05_vibe_coding_process.md) | AI(바이브코딩)로 만든 과정: 프롬프트 의도, 오류를 찾아 고친 기록 | ⑧ 구현 과정 |
-| `generated/` | **내 컴퓨터에서 스크립트를 실행하면 자동으로 생기는** 실제 숫자 표와 그래프 | ②③④⑤⑥ |
+| [06_model_selection.md](06_model_selection.md) | 후보 모델 3개 비교, 입력·정답, 훈련/테스트 나누기, 평가 지표, 결론 기준 | ⑦ 모델 선정 |
+| [07_evaluation_conclusion.md](07_evaluation_conclusion.md) | 성능 평가 그래프 읽는 법, 틀린 사례 분석, 결론 | ⑧ 구현, ⑨ 성능 평가, ⑩ 결론 |
+| `generated/` | **내 컴퓨터에서 스크립트를 실행하면 자동으로 생기는** 실제 숫자 표와 그래프 | ②~⑩ |
 
 > `generated/` 폴더는 실제 데이터가 있는 컴퓨터에서 아래 명령을 실행해야 생깁니다.
 > (CEW 데이터와 웹캠 기록은 GitHub에 올리지 않기 때문에, 개발 환경에는 없습니다.)
@@ -52,7 +54,13 @@ python tools/collect_webcam.py
 python tools/eda_report.py
 ```
 
-**④ 결과 올리기**: `generated/`에는 숫자 요약과 그래프만 들어 있습니다.
+**④ 모델 학습·비교** (③ 다음에 실행)
+
+```bash
+python tools/train_models.py
+```
+
+**⑤ 결과 올리기**: `generated/`에는 숫자 요약과 그래프만 들어 있습니다.
 
 ```bash
 git add docs/presentation/generated
@@ -75,10 +83,10 @@ git push
 | 3. 데이터 수집·구조 | CEW 사진 + 내 웹캠 숫자 기록 | 01, 02, `generated/data_structure.md` |
 | 4. 전처리 | 얼굴 못 찾은 데이터 처리, 여백·확대, 결측값·이상치 | 03, `generated/preprocessing.md`, 그림 1 |
 | 5. EDA | 눈 뜸/감음 분포, CEW vs 웹캠, 고개 각도의 영향 | 04, `generated/eda_findings.md`, 그림 2~4 |
-| 6. 모델 선정 | (다음 단계) 기준값(EAR) 방식 vs 머신러닝 분류 모델 비교 | 준비 예정 |
+| 6. 모델 선정 | 기준값 규칙 vs 로지스틱 회귀 vs 결정 트리, 선정 이유, 결론 기준 | 06 |
 | 7. 바이브코딩 구현 | 프롬프트 전략, 오류 수정·검증 기록 | 05, 프로그램 화면 |
-| 8. 성능 평가 | (다음 단계) 정확도, 혼동행렬 | 준비 예정 |
-| 9. 결론 | 문제 해결 여부, 한계, 개선 방향 | `docs/stage2~6` 문서의 한계점 |
+| 8. 성능 평가 | 정확도·정밀도·재현율·F1, 혼동행렬, 상황별로 틀린 사례 | 07, `generated/model_results.md`, 그림 5~8 |
+| 9. 결론 | 프로그램에 쓸 방식, 문제 해결 여부, 한계, 개선 방향 | `generated/model_results.md` 7절, 07 |
 | 10. 마무리 | 핵심 3줄 요약, Q&A | |
 
 ## 개인정보와 라이선스
