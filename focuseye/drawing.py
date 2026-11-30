@@ -3,6 +3,8 @@
 랜드마크(얼굴 점)와 상태 글자를 웹캠 화면 위에 그린다.
 """
 
+import math
+
 import cv2
 from mediapipe.tasks.python import vision
 
@@ -54,8 +56,9 @@ def draw_eye_points(frame, points_list):
             cv2.circle(frame, (int(x), int(y)), 2, (0, 255, 255), -1)  # 노란색
 
 
-def draw_eye_state(frame, state, ear_threshold):
+def draw_eye_state(frame, state):
     """EAR 숫자, 눈 상태, EAR 막대그래프를 왼쪽에 표시한다."""
+    ear_threshold = state.threshold_used  # 고개를 숙였으면 더 엄격한 값이 들어 있다
     # 1) EAR 숫자: 평균값과 각 눈의 값, 기준값
     cv2.putText(
         frame,
@@ -78,13 +81,45 @@ def draw_eye_state(frame, state, ear_threshold):
     cv2.rectangle(frame, (x0, y0), (x0 + filled, y0 + bar_h), color, -1)  # 현재 EAR
     tx = x0 + int(min(ear_threshold / max_ear, 1.0) * bar_w)
     cv2.line(frame, (tx, y0 - 3), (tx, y0 + bar_h + 3), (0, 0, 255), 2)  # 기준값
-    cv2.putText(frame, f"th={ear_threshold:.2f}", (x0 + bar_w + 8, y0 + 11),
+    # 고개를 숙여 엄격한 기준값을 쓰는 중이면 'head down'이라고 함께 쓴다
+    label = f"th={ear_threshold:.2f}" + (" (head down: strict)" if state.head_down else "")
+    cv2.putText(frame, label, (x0 + bar_w + 8, y0 + 11),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
 
-    # 4) 보정 중이면 안내 문구 (노란색)
-    if state.calibration_left > 0:
-        cv2.putText(frame, f"Calibrating... keep eyes open {state.calibration_left:.1f}s",
-                    (10, 190), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+
+def draw_direction(frame, state, face_landmarks):
+    """3단계: 고개 각도, 시선, 화면을 보는지 표시하고 코에서 고개 방향 화살표를 그린다."""
+    h, w = frame.shape[:2]
+
+    # 1) 고개 방향 화살표 (파란색): 코끝에서 고개가 향하는 쪽으로
+    #    각도가 클수록 화살표가 길어진다. (화면 y는 아래가 +라서 pitch에 - 를 붙인다)
+    nose = face_landmarks[1]
+    x0, y0 = int(nose.x * w), int(nose.y * h)
+    length = 150
+    dx = math.sin(math.radians(state.head_yaw)) * length
+    dy = -math.sin(math.radians(state.head_pitch)) * length
+    cv2.arrowedLine(frame, (x0, y0), (int(x0 + dx), int(y0 + dy)), (255, 128, 0), 3, tipLength=0.25)
+
+    # 2) 숫자 표시
+    cv2.putText(frame, f"Head: yaw {state.head_yaw:+.0f}  pitch {state.head_pitch:+.0f}  roll {state.head_roll:+.0f}",
+                (10, 190), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 200, 100), 2)
+    eyes = "" if state.eyes_used else "  (eyes closed: head only)"
+    cv2.putText(frame, f"Gaze: yaw {state.gaze_yaw:+.0f}  pitch {state.gaze_pitch:+.0f}{eyes}",
+                (10, 215), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2)
+
+    # 3) 화면을 보는지: SCREEN(초록) / AWAY + 방향(주황)
+    if state.looking_at_screen:
+        text, color = "Looking: SCREEN", (0, 200, 0)
+    else:
+        text, color = f"Looking: AWAY ({state.direction})", (0, 165, 255)
+    cv2.putText(frame, text, (10, 242), cv2.FONT_HERSHEY_SIMPLEX, 0.65, color, 2)
+
+
+def draw_calibration(frame, seconds_left):
+    """보정 중이면 안내 문구 (노란색)."""
+    if seconds_left > 0:
+        cv2.putText(frame, f"Calibrating... look at screen center, eyes open {seconds_left:.1f}s",
+                    (10, 272), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 2)
 
 
 def draw_drowsy_warning(frame):
@@ -115,4 +150,4 @@ def draw_status(frame, face_found: bool, fps: float):
         text, color = "Face: NOT FOUND", (0, 0, 255)  # 빨간색
     cv2.putText(frame, text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
     cv2.putText(frame, f"FPS: {fps:.1f}", (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-    cv2.putText(frame, "q: quit   c: calibrate eyes", (10, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1)
+    cv2.putText(frame, "q: quit   c: calibrate (look at screen)", (10, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1)

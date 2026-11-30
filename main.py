@@ -3,10 +3,13 @@
 지금까지 만든 기능
 - 1단계: 웹캠 화면 + 얼굴 랜드마크 표시
 - 2단계: 눈 감김 감지 (EAR 계산, 오래 감으면 졸음 경고)
+- 3단계: 얼굴 방향, 시선 방향 추정 (화면을 보는지 판단, 고개 숙임이면 눈 감김을 엄격하게 판단)
 
 실행:  python main.py
        python main.py --ear-threshold 0.18 --drowsy-seconds 2   (기준값을 바꿔서 실행)
-키:    q = 종료,  c = 눈 기준값 보정 (3초 동안 눈을 편하게 뜨고 화면 보기)
+키:    q = 종료
+       c = 보정 (3초 동안 눈을 편하게 뜨고 화면 가운데 보기)
+           → 눈 감김 기준값과 '화면을 보는 방향'을 내게 맞게 정한다
 
 [개인정보 원칙]
 웹캠 영상은 메모리에서 분석·표시만 하고, 파일로 절대 저장하지 않는다.
@@ -20,6 +23,8 @@ import cv2
 
 from focuseye import config
 from focuseye.drawing import (
+    draw_calibration,
+    draw_direction,
     draw_drowsy_warning,
     draw_eye_points,
     draw_eye_state,
@@ -28,6 +33,7 @@ from focuseye.drawing import (
 )
 from focuseye.eye_state import SCREEN_LEFT_EYE, SCREEN_RIGHT_EYE, EyeStateDetector, eye_points
 from focuseye.face_tracker import FaceTracker
+from focuseye.head_gaze import DirectionEstimator
 
 WINDOW_NAME = "FocusEye+"
 
@@ -53,20 +59,33 @@ def main():
         return 1
 
     print(f"[설정] 눈 감김 기준 EAR = {args.ear_threshold}, 졸음 판단 시간 = {args.drowsy_seconds}초")
+    print("[안내] c 키: 3초 동안 눈을 편하게 뜨고 화면 가운데를 보면,")
+    print("       눈 감김 기준값과 '화면을 보는 방향'을 내게 맞게 자동으로 정합니다.")
 
-    print("[안내] c 키: 3초 동안 눈을 편하게 뜨고 화면을 보면 내 눈에 맞게 기준값을 자동으로 정합니다.")
-
+    # 2단계: 눈 감김
     eye_detector = EyeStateDetector(
         ear_threshold=args.ear_threshold,
         drowsy_seconds=args.drowsy_seconds,
         smoothing=config.EAR_SMOOTHING,
         calibration_seconds=config.CALIBRATION_SECONDS,
         calibration_ratio=config.CALIBRATION_RATIO,
+        head_down_threshold=config.HEAD_DOWN_EAR_THRESHOLD,
+    )
+    # 3단계: 얼굴 방향, 시선
+    direction_estimator = DirectionEstimator(
+        yaw_limit=config.GAZE_YAW_LIMIT_DEG,
+        pitch_limit=config.GAZE_PITCH_LIMIT_DEG,
+        head_down_deg=config.HEAD_DOWN_DEG,
+        eye_deg_per_ratio=config.EYE_DEG_PER_RATIO,
+        gaze_v_center=config.GAZE_V_CENTER,
+        smoothing=config.ANGLE_SMOOTHING,
+        calibration_seconds=config.CALIBRATION_SECONDS,
     )
 
     exit_code = 0
     fps = 0.0
     prev_time = time.monotonic()
+    eyes_were_closed = False  # 바로 앞 프레임에 눈을 감았었나 (3단계에서 씀)
 
     with FaceTracker() as tracker:
         while True:
@@ -86,23 +105,40 @@ def main():
             face_found = len(result.face_landmarks) > 0
 
             eye_state = None
+            direction = None
             if face_found:
                 face = result.face_landmarks[0]  # 한 명만 분석
+                matrix = result.facial_transformation_matrixes[0]  # 얼굴 회전 정보
                 draw_face_landmarks(frame, face)
 
-                # 2단계: 눈 감김 분석
-                eye_state = eye_detector.update(face, width, height, now)
+                # 3단계 먼저: 고개 각도와 시선
+                #   (2단계 눈 감김 판단에 '고개를 숙였는지'가 필요해서 먼저 계산한다.
+                #    대신 '눈을 감았는지'는 바로 앞 프레임 결과를 쓴다. 1/30초 차이라 괜찮다)
+                direction = direction_estimator.update(matrix, face, width, height, now,
+                                                       eyes_closed=eyes_were_closed)
+
+                # 2단계: 눈 감김 (고개를 숙였으면 더 엄격한 기준값으로)
+                eye_state = eye_detector.update(face, width, height, now, head_down=direction.head_down)
+                eyes_were_closed = eye_state.is_closed
+
                 if eye_detector.calibration_done is not None:
                     print(f"[보정 완료] 눈 뜬 EAR = {eye_detector.last_open_ear:.3f}"
                           f" → 기준값 = {eye_detector.calibration_done}"
                           "  (잘 맞으면 focuseye/config.py의 EAR_THRESHOLD에 적어 두세요)")
+                if direction_estimator.calibration_done:
+                    n = direction_estimator.neutral
+                    print(f"[보정 완료] 화면을 보는 방향: 고개 좌우 {n['yaw']:+.1f}°, 위아래 {n['pitch']:+.1f}°"
+                          " → 이제 이 방향이 0°입니다")
+
                 draw_eye_points(frame, [
                     eye_points(face, SCREEN_LEFT_EYE, width, height),
                     eye_points(face, SCREEN_RIGHT_EYE, width, height),
                 ])
             else:
-                # 얼굴이 안 보이면 눈 감은 시간 기록을 지운다 (자리 이탈은 4단계에서 처리)
+                # 얼굴이 안 보이면 기록을 지운다 (자리 이탈은 4단계에서 처리)
                 eye_detector.reset()
+                direction_estimator.reset()
+                eyes_were_closed = False
 
             # FPS 계산 (부드럽게 보이도록 이전 값과 섞는다)
             fps = 0.9 * fps + 0.1 * (1.0 / max(now - prev_time, 1e-6))
@@ -111,7 +147,9 @@ def main():
             # 화면에 정보 표시
             draw_status(frame, face_found, fps)
             if eye_state is not None:
-                draw_eye_state(frame, eye_state, eye_detector.ear_threshold)
+                draw_eye_state(frame, eye_state)
+                draw_direction(frame, direction, face)
+                draw_calibration(frame, max(eye_state.calibration_left, direction.calibration_left))
                 if eye_state.is_drowsy:
                     draw_drowsy_warning(frame)
 
@@ -119,8 +157,9 @@ def main():
 
             # 키 입력 처리
             key = cv2.waitKey(1) & 0xFF
-            if key == ord("c"):  # c: 눈 기준값 보정 시작
+            if key == ord("c"):  # c: 보정 시작 (눈 기준값 + 화면을 보는 방향)
                 eye_detector.start_calibration(now)
+                direction_estimator.start_calibration(now)
             if key == ord("q"):  # q 키나 창의 X 버튼을 누르면 종료
                 break
             if cv2.getWindowProperty(WINDOW_NAME, cv2.WND_PROP_VISIBLE) < 1:

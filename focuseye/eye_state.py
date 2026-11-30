@@ -23,6 +23,10 @@ EAR이 기준값보다 작은 상태가 정해진 시간(예: 1.5초) 이상 이
 눈 뜬 EAR은 사람마다 달라서, c 키를 누르면 3초 동안 내 눈 뜬 EAR을 재고
 그 값 × 0.6 을 기준값으로 정한다.
 
+[고개 숙임 (3단계와 연결)]
+책을 보려고 고개를 숙이면 눈꺼풀이 내려와 EAR이 작아진다 → 눈 감음으로 잘못 판단할 수 있다.
+그래서 고개를 숙였을 때는 더 엄격한 기준값(기본 0.10)보다 작을 때만 눈 감음으로 본다.
+
 자세한 설명(보고서용): docs/stage2_eye_closure.md
 """
 
@@ -72,13 +76,16 @@ class EyeState:
     closed_seconds: float  # 지금까지 계속 감고 있던 시간 (초)
     is_drowsy: bool  # 졸음인가 (감은 시간이 기준 이상)
     calibration_left: float  # 보정 중이면 남은 시간(초), 보정 중이 아니면 0
+    threshold_used: float  # 이번 프레임에 실제로 쓴 기준값 (고개를 숙이면 더 엄격한 값)
+    head_down: bool  # 고개 숙임 때문에 엄격한 기준값을 썼는가
 
 
 class EyeStateDetector:
     """프레임마다 EAR을 계산하고, 눈 감은 시간을 재서 졸음을 판단한다."""
 
     def __init__(self, ear_threshold, drowsy_seconds, smoothing=0.5,
-                 calibration_seconds=3.0, calibration_ratio=0.6):
+                 calibration_seconds=3.0, calibration_ratio=0.6, head_down_threshold=0.10):
+        self.head_down_threshold = head_down_threshold  # 고개 숙였을 때 쓰는 엄격한 기준값
         self.ear_threshold = ear_threshold
         self.drowsy_seconds = drowsy_seconds
         self.smoothing = smoothing
@@ -113,10 +120,11 @@ class EyeStateDetector:
 
     # ── 매 프레임 분석 ────────────────────────────────────────
 
-    def update(self, face_landmarks, width, height, now):
+    def update(self, face_landmarks, width, height, now, head_down=False):
         """얼굴 랜드마크 한 세트를 넣으면 EyeState를 돌려준다.
 
         now: 현재 시각(초). time.monotonic() 값을 넣는다.
+        head_down: 고개를 숙였으면 True (3단계에서 판단). 이때는 더 엄격한 기준값을 쓴다.
         """
         ear_left = eye_aspect_ratio(eye_points(face_landmarks, SCREEN_LEFT_EYE, width, height))
         ear_right = eye_aspect_ratio(eye_points(face_landmarks, SCREEN_RIGHT_EYE, width, height))
@@ -139,7 +147,13 @@ class EyeStateDetector:
             self._smoothed_ear = self.smoothing * ear + (1 - self.smoothing) * self._smoothed_ear
 
         # 눈 감김 판단
-        is_closed = self._smoothed_ear < self.ear_threshold
+        #   고개를 숙여 책을 보면 눈꺼풀이 내려와 눈을 떠도 EAR이 작아진다.
+        #   그래서 고개를 숙였을 때는 더 작은(엄격한) 기준값을 쓴다.
+        #   (평소 기준값이 원래 더 작으면 그 값을 그대로 쓴다 → min)
+        threshold = self.ear_threshold
+        if head_down:
+            threshold = min(self.ear_threshold, self.head_down_threshold)
+        is_closed = self._smoothed_ear < threshold
 
         # 감은 시간 재기: 감기 시작한 시각을 기억해 두고, 지금 시각과의 차이를 구한다
         if is_closed:
@@ -159,6 +173,8 @@ class EyeStateDetector:
             # 보정 중에는 졸음 경고를 띄우지 않는다 (기준값을 정하는 중이라서)
             is_drowsy=closed_seconds >= self.drowsy_seconds and calibration_left == 0,
             calibration_left=calibration_left,
+            threshold_used=threshold,
+            head_down=head_down,
         )
 
     def reset(self):
