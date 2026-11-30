@@ -14,6 +14,8 @@
 | [06_model_selection.md](06_model_selection.md) | 후보 모델 3개 비교, 입력·정답, 훈련/테스트 나누기, 평가 지표, 결론 기준 | ⑦ 모델 선정 |
 | [07_evaluation_conclusion.md](07_evaluation_conclusion.md) | 성능 평가 그래프 읽는 법, 틀린 사례 분석, 결론 | ⑧ 구현, ⑨ 성능 평가, ⑩ 결론 |
 | [08_experiment.md](08_experiment.md) | 평가 실험: 10분 시간표로 프로그램 전체의 상태 판단 정확도 측정 | ⑨ 성능 평가, ⑩ 결론 |
+| [slides_outline.md](slides_outline.md) | **발표 슬라이드 10장 구성**: 장마다 문장·숫자·그래프 파일 (✅ 실측 / ⏳ 실행 후 채우기) | ⑪ 발표 |
+| [poster_summary.md](poster_summary.md) | **포스터 3단 요약** (문제와 데이터 / 분석과 AI 구현 / 성능과 결론) | ⑪ 발표 |
 | `generated/` | **내 컴퓨터에서 스크립트를 실행하면 자동으로 생기는** 실제 숫자 표와 그래프 | ②~⑩ |
 
 > `generated/` 폴더는 실제 데이터가 있는 컴퓨터에서 아래 명령을 실행해야 생깁니다.
