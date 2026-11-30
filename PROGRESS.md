@@ -14,6 +14,8 @@
 - **6단계까지 모든 개발 단계 완료.**
 - 다음 할 일: 3~6단계 웹캠 확인 (특히 3단계 '책 보기 테스트' → 고개 숙임용 기준값 재조정)
   → 실제 공부하며 사용해 보고 기준값·상태 점수 다듬기 → 보고서 작성 (`docs/stage2~6` 활용)
+- **데이터 과학 발표 준비 중** (`docs/presentation/`): 데이터 수집 도구·전처리·EDA 스크립트 완성 (가짜 데이터로 검증).
+  실제 데이터로 실행 필요 → 그다음 모델 선정·구현·성능 평가
 
 ## 1단계 확인 목록 (내 웹캠으로 직접 확인) - 2026-11-19 Windows에서 확인
 
@@ -117,6 +119,17 @@
 - [ ] `git status`에 `sessions/`가 나오지 않는다 (GitHub에 안 올라감)
 - [ ] FPS가 15 이상이다 (실제 값: ____ )
 
+## 데이터 과학 발표 확인 목록 (내 컴퓨터에서 실행)
+
+- [ ] `git pull` → `setup.bat` (pandas 설치)
+- [ ] CEW 100×100을 `data/dataset_B_FacialImages/`에 넣고 `python tools/extract_photo_features.py --list` → 눈 뜸 ____장 / 감음 ____장
+- [ ] `python tools/extract_photo_features.py` → 얼굴 찾음: 원본 ____ / +여백 ____ / +확대 ____
+- [ ] `python tools/collect_webcam.py` → 라벨마다 2~3번 기록 (open / closed / reading / head_down_closed / smile)
+- [ ] `python tools/eda_report.py` → `docs/presentation/generated/`에 표 3개 + 그래프 4장 생성
+- [ ] 그래프 글자가 한글로 나오는지 (안 나오면 영어로 나옴)
+- [ ] `git add docs/presentation/generated` → commit → push (숫자 요약과 그래프만, `data/`는 안 올라가는지 `git status`로 확인)
+- [ ] 다음: 모델 선정·구현·성능 평가 (기준값 방식 vs 머신러닝 분류 모델)
+
 ## 작업 일지
 
 | 날짜 | 컴퓨터 | 한 일 |
@@ -138,6 +151,7 @@
 | 2026-11-30 | 클라우드(Claude) | 4단계 구현: 얼굴이 5초 넘게 안 보이면 자리 이탈(PRESENT/CHECKING/AWAY), 이탈 횟수·총 시간, 콘솔 안내, `--away-seconds` 옵션, `docs/stage4_presence.md` |
 | 2026-11-30 | 클라우드(Claude) | 5단계 구현: 상태 6가지(FOCUSED/READING/DISTRACTED/DROWSY/AWAY/보류) 분류, 최근 60초 시간 평균 집중도 0~100, 등급(GOOD/OK/LOW), 세션 평균, `docs/stage5_focus_score.md` |
 | 2026-11-30 | 클라우드(Claude) | 6단계 구현: 화면 아래 최근 5분 그래프, 알림(졸음 시작·집중도 낮음+지금 딴 곳/졸음, 쉬는 시간, m 음소거), `sessions/` 숫자 CSV 기록·요약, `tools/plot_session.py`, `docs/stage6_graph_alert_log.md`. **6단계까지 개발 완료** |
+| 2026-11-30 | 클라우드(Claude) | 데이터 과학 발표 준비: 수집 도구 2개(CEW 특징 추출, 웹캠 숫자 수집), 전처리·EDA 자동 생성 스크립트, `docs/presentation/` 문서 5개(수집·구조·전처리·EDA·바이브코딩 과정). 실제 데이터가 클라우드에 없어 가짜 데이터로만 검증 |
 
 ## 메모 / 문제점
 

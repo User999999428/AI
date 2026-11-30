@@ -23,6 +23,8 @@ sessions/
 *.jpg
 *.jpeg
 *.png
+# 예외: 발표용 그래프 (tools/eda_report.py가 숫자로 그린 그래프만. 얼굴 사진은 절대 넣지 않는다)
+!docs/presentation/generated/figures/*.png
 
 # OS
 .DS_Store

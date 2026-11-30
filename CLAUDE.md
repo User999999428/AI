@@ -109,6 +109,14 @@ FocusEye+ 작업 시 지켜야 할 규칙. 프로젝트 소개는 README.md 참�
   - 결과: `results/ear_threshold_accuracy.csv` (요약, 커밋 가능),
     `data/results/ear_per_image.csv` (데이터셋 파일 이름 포함 → data/ 안, 커밋 안 됨). 사진 저장 금지.
 - `results/`: 검증 결과 숫자 요약 CSV
+- 데이터 과학 발표 (`docs/presentation/`):
+  - `tools/extract_photo_features.py` → `data/features/*.csv` (CEW, 전처리 단계별 found_raw/margin/final 기록)
+  - `tools/collect_webcam.py` → `data/webcam/*.csv` (키 1~5 = open/closed/reading/head_down_closed/smile,
+    3초 카운트다운 후 10초 기록, 끝까지 마친 기록만 저장. 사진·영상 저장 금지)
+  - `tools/eda_report.py` → `docs/presentation/generated/` (표 md + figures/*.png, 커밋 가능) +
+    `data/processed/` (전처리 결과, 커밋 안 됨). 발견한 특징 문장의 결론은 숫자로 정해진다 (고정 문구 금지).
+  - 생성 결과에 데이터셋 파일 이름을 넣지 않는다. 가짜 데이터로 테스트한 generated 결과는 커밋하지 않는다.
+  - `.gitignore`의 `*.png` 예외는 `docs/presentation/generated/figures/*.png`뿐 (숫자 그래프만).
 - `data/`: 외부 데이터셋 (CEW 등). git 제외, 재배포 금지. 컴퓨터마다 직접 받아 넣는다.
 - `setup.bat` / `setup.sh`: 새 컴퓨터용 설치 스크립트 (.venv 생성 + requirements 설치)
 - `run.bat`: Windows 더블클릭 실행 (.venv 켜기 → `python main.py`, 오류 시 창 멈춤)

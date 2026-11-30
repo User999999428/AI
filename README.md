@@ -218,6 +218,11 @@ python tools/plot_session.py
   (기록 파일 옆에 PNG 생성. 숫자로 그린 그래프이고 얼굴 사진이 아님)
 - `sessions/`는 개인 기록이라 GitHub에 올라가지 않습니다 (`.gitignore`). 컴퓨터마다 따로 쌓입니다.
 
+### 데이터 과학 발표 자료
+
+수행평가 발표용 데이터 수집·구조·전처리·EDA 자료는 [docs/presentation/](docs/presentation/README.md)에 있습니다.
+실행 순서도 그 문서에 정리되어 있습니다.
+
 ### 웹캠 없이 사진으로 검증하기
 
 눈 뜬/감은 얼굴 사진 데이터셋(CEW)으로, 기준값 0.10~0.30에서 각각 정확도가 얼마인지 확인할 수 있습니다.
@@ -320,7 +325,10 @@ AI/
 │   └── drawing.py          # 화면에 랜드마크·상태 글자 그리기
 ├── tools/
 │   ├── eval_ear_photos.py  # 웹캠 없이 사진(CEW 등)으로 EAR 기준값별 정확도 검증
-│   └── plot_session.py     # 세션 기록으로 집중도 그래프 그리기
+│   ├── plot_session.py     # 세션 기록으로 집중도 그래프 그리기
+│   ├── extract_photo_features.py  # 발표: CEW 사진에서 숫자 특징 뽑기
+│   ├── collect_webcam.py   # 발표: 내 웹캠으로 라벨 붙은 숫자 모으기 (사진 저장 안 함)
+│   └── eda_report.py       # 발표: 전처리 + EDA 그래프 + 표 자동 생성
 ├── results/                # 검증 결과 숫자 요약 (CSV, 사진 없음)
 ├── sessions/               # 공부 기록 (숫자 CSV, 자동 생성, git에 안 올림)
 ├── docs/
@@ -329,6 +337,7 @@ AI/
 │   ├── stage4_presence.md  # 자리 이탈 감지 원리 (보고서용)
 │   ├── stage5_focus_score.md  # 집중도 점수 계산 원리 (보고서용)
 │   ├── stage6_graph_alert_log.md  # 그래프·알림·세션 기록 (보고서용)
+│   ├── presentation/       # 데이터 과학 발표 자료 (수집·구조·전처리·EDA·바이브코딩 과정)
 │   └── dataset_cew.md      # CEW 데이터셋 출처·라이선스·사용법
 ├── models/                 # AI 모델 (자동 다운로드, git에 안 올림)
 ├── data/                   # 외부 데이터셋 (예: CEW). 재배포 금지 → git에 절대 안 올림
