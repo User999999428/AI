@@ -5,6 +5,7 @@
 - 2단계: 눈 감김 감지 (EAR 계산, 오래 감으면 졸음 경고)
 - 3단계: 얼굴 방향, 시선 방향 추정 (화면을 보는지 판단, 고개 숙임이면 눈 감김을 엄격하게 판단)
 - 4단계: 자리 이탈 감지 (얼굴이 일정 시간 이상 안 보이면 자리 이탈, 횟수·총 시간 세기)
+- 5단계: 집중도 점수 (2~4단계 결과를 합쳐 최근 60초의 집중도를 0~100점으로)
 
 실행:  python main.py
        python main.py --ear-threshold 0.18 --drowsy-seconds 2   (기준값을 바꿔서 실행)
@@ -32,11 +33,13 @@ from focuseye.drawing import (
     draw_eye_points,
     draw_eye_state,
     draw_face_landmarks,
+    draw_focus,
     draw_presence,
     draw_status,
 )
 from focuseye.eye_state import SCREEN_LEFT_EYE, SCREEN_RIGHT_EYE, EyeStateDetector, eye_points
 from focuseye.face_tracker import FaceTracker
+from focuseye.focus_score import FocusScorer
 from focuseye.head_gaze import DirectionEstimator
 from focuseye.presence import PresenceDetector
 
@@ -91,11 +94,20 @@ def main():
     )
     # 4단계: 자리 이탈
     presence_detector = PresenceDetector(away_seconds=args.away_seconds)
+    # 5단계: 집중도 점수
+    focus_scorer = FocusScorer(
+        weights=config.FOCUS_WEIGHTS,
+        window_seconds=config.SCORE_WINDOW_SECONDS,
+        look_away_grace=config.LOOK_AWAY_GRACE_SECONDS,
+        good=config.SCORE_GOOD,
+        low=config.SCORE_LOW,
+    )
 
     exit_code = 0
     fps = 0.0
     prev_time = time.monotonic()
     eyes_were_closed = False  # 바로 앞 프레임에 눈을 감았었나 (3단계에서 씀)
+    focus = None  # 5단계 결과 (첫 프레임 전에 끝나도 오류가 나지 않게 미리 만들어 둔다)
 
     with FaceTracker() as tracker:
         while True:
@@ -159,6 +171,9 @@ def main():
                 print(f"[복귀] {datetime.now():%H:%M:%S} {presence.last_away_seconds:.0f}초 만에 돌아왔습니다"
                       f" (총 이탈 {presence.total_away_seconds:.0f}초)")
 
+            # 5단계: 집중도 점수 (2·3·4단계 결과를 합친다)
+            focus = focus_scorer.update(presence, eye_state, direction, now)
+
             # FPS 계산 (부드럽게 보이도록 이전 값과 섞는다)
             fps = 0.9 * fps + 0.1 * (1.0 / max(now - prev_time, 1e-6))
             prev_time = now
@@ -168,6 +183,7 @@ def main():
             #   나중에 그리면 다른 글자까지 어두워지기 때문)
             draw_presence(frame, presence)
             draw_status(frame, face_found, fps)
+            draw_focus(frame, focus)
             if eye_state is not None:
                 draw_eye_state(frame, eye_state)
                 draw_direction(frame, direction, face)
@@ -189,6 +205,8 @@ def main():
 
     cap.release()
     cv2.destroyAllWindows()
+    if focus is not None and focus.session_average is not None:
+        print(f"[종료] 이번 실행의 평균 집중도: {focus.session_average:.0f}점")
     return exit_code
 
 

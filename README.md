@@ -43,7 +43,7 @@
 - [x] **2단계**: 눈 감김 감지 (원리 설명: [docs/stage2_eye_closure.md](docs/stage2_eye_closure.md))
 - [x] **3단계**: 얼굴 방향, 시선 방향 추정 (원리 설명: [docs/stage3_head_gaze.md](docs/stage3_head_gaze.md))
 - [x] **4단계**: 자리 이탈 감지 (원리 설명: [docs/stage4_presence.md](docs/stage4_presence.md))
-- [ ] 5단계: 집중도 점수 계산
+- [x] **5단계**: 집중도 점수 계산 (원리 설명: [docs/stage5_focus_score.md](docs/stage5_focus_score.md))
 - [ ] 6단계: 그래프, 알림, 세션 기록
 
 ---
@@ -151,6 +151,9 @@ python main.py
 | 오른쪽 위 `Seat: PRESENT` / `CHECKING 2.3s` / `AWAY 0:12` | 자리에 있음 / 얼굴이 잠깐 안 보임(아직 이탈 아님) / 자리 이탈 |
 | `Left seat: 2 times, total 1:05` | 이번 실행에서 자리를 떠난 횟수와 비운 총 시간 |
 | 화면이 어두워지고 `AWAY FROM SEAT` | 얼굴이 5초 넘게 안 보여 자리 이탈로 판단됨 |
+| 오른쪽 `Focus 85 (GOOD)` + 막대 | 최근 60초의 집중도 (0~100). GOOD 초록 / OK 노랑 / LOW 빨강 |
+| `Now: FOCUSED` | 지금 상태: FOCUSED(집중), READING(고개 숙여 책 보는 중), DISTRACTED(딴 곳 봄), DROWSY(졸음), AWAY(자리 이탈), UNKNOWN(얼굴 잠깐 안 보임) |
+| `Session avg: 78` | 프로그램을 켠 뒤 전체 평균 집중도 (종료할 때 콘솔에도 나옴) |
 
 ### 키
 
@@ -183,6 +186,10 @@ python main.py
 | `HEAD_DOWN_DEG` | 20 | 고개를 이 각도(°)보다 더 숙이면 "고개 숙임" |
 | `HEAD_DOWN_EAR_THRESHOLD` | 0.10 | 고개 숙임일 때 쓰는 엄격한 눈 감김 기준값 |
 | `AWAY_SECONDS` | 5 | 얼굴이 이 시간(초) 넘게 안 보이면 자리 이탈. 실행 옵션 `--away-seconds`로도 변경 |
+| `FOCUS_WEIGHTS` | 집중 1, 책 0.8, 나머지 0 | 상태별 집중 점수 |
+| `SCORE_WINDOW_SECONDS` | 60 | 최근 몇 초의 평균으로 집중도를 낼지 |
+| `LOOK_AWAY_GRACE_SECONDS` | 2 | 이 시간(초)까지는 딴 데를 봐도 감점하지 않음 |
+| `SCORE_GOOD` / `SCORE_LOW` | 70 / 40 | 등급 기준 점수 |
 
 ### 웹캠 없이 사진으로 검증하기
 
@@ -279,6 +286,7 @@ AI/
 │   ├── eye_state.py        # 2단계: EAR 계산, 눈 감김·졸음 판단, 보정
 │   ├── head_gaze.py        # 3단계: 고개 각도, 눈동자 위치, 시선, 화면을 보는지, 고개 숙임
 │   ├── presence.py         # 4단계: 자리 이탈 (얼굴이 안 보인 시간, 이탈 횟수·총 시간)
+│   ├── focus_score.py      # 5단계: 상태 분류 + 최근 60초 집중도 점수
 │   └── drawing.py          # 화면에 랜드마크·상태 글자 그리기
 ├── tools/
 │   └── eval_ear_photos.py  # 웹캠 없이 사진(CEW 등)으로 EAR 기준값별 정확도 검증
@@ -287,6 +295,7 @@ AI/
 │   ├── stage2_eye_closure.md  # 눈 감김 감지 원리 (보고서용)
 │   ├── stage3_head_gaze.md # 얼굴·시선 방향 추정 원리, 고개 숙임 문제 (보고서용)
 │   ├── stage4_presence.md  # 자리 이탈 감지 원리 (보고서용)
+│   ├── stage5_focus_score.md  # 집중도 점수 계산 원리 (보고서용)
 │   └── dataset_cew.md      # CEW 데이터셋 출처·라이선스·사용법
 ├── models/                 # AI 모델 (자동 다운로드, git에 안 올림)
 ├── data/                   # 외부 데이터셋 (예: CEW). 재배포 금지 → git에 절대 안 올림

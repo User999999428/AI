@@ -177,6 +177,33 @@ def draw_presence(frame, state):
         y += 25
 
 
+def draw_focus(frame, state):
+    """5단계: 집중도 점수를 오른쪽에 크게, 막대와 함께 표시한다."""
+    h, w = frame.shape[:2]
+    colors = {"GOOD": (0, 200, 0), "OK": (0, 255, 255), "LOW": (0, 0, 255), "-": (200, 200, 200)}
+    color = colors[state.level]
+
+    def right_text(text, y, scale, col, thick):  # 오른쪽 끝에 맞춰 글자 쓰기
+        (tw, _), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, thick)
+        cv2.putText(frame, text, (w - tw - 10, y), cv2.FONT_HERSHEY_SIMPLEX, scale, col, thick)
+
+    # 1) 점수 (크게)
+    score_text = "--" if state.score is None else f"{state.score:.0f}"
+    right_text(f"Focus {score_text} ({state.level})", 100, 1.0, color, 3)
+
+    # 2) 점수 막대: 0~100을 길이 200픽셀로
+    bar_w, bar_h = 200, 12
+    x0, y0 = w - bar_w - 10, 112
+    filled = 0 if state.score is None else int(state.score / 100 * bar_w)
+    cv2.rectangle(frame, (x0, y0), (x0 + bar_w, y0 + bar_h), (80, 80, 80), -1)
+    cv2.rectangle(frame, (x0, y0), (x0 + filled, y0 + bar_h), color, -1)
+
+    # 3) 지금 상태와 이번 실행 평균
+    right_text(f"Now: {state.state}", 148, 0.55, (255, 255, 255), 2)
+    avg = "--" if state.session_average is None else f"{state.session_average:.0f}"
+    right_text(f"Session avg: {avg}", 172, 0.5, (255, 255, 255), 1)
+
+
 def draw_status(frame, face_found: bool, fps: float):
     """왼쪽 위에 얼굴 인식 여부와 FPS(초당 처리 프레임 수)를 쓴다.
 
