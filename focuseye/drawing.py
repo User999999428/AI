@@ -139,6 +139,44 @@ def draw_drowsy_warning(frame):
     cv2.putText(frame, text, (x, y), font, scale, (255, 255, 255), thick)
 
 
+def _mmss(seconds):
+    """초를 '분:초' 글자로 바꾼다. 예) 75 → '1:15'"""
+    seconds = int(seconds)
+    return f"{seconds // 60}:{seconds % 60:02d}"
+
+
+def draw_presence(frame, state):
+    """4단계: 자리 상태를 오른쪽 위에, 이탈 중이면 화면 가운데에 크게 표시한다.
+
+    이탈 중이면 화면 전체를 어둡게 하므로, 다른 그리기보다 '먼저' 불러야 한다.
+    """
+    h, w = frame.shape[:2]
+
+    # 1) 자리 이탈 중이면: 화면을 어둡게 하고 가운데에 크게 표시
+    if state.status == "AWAY":
+        frame[:] = (frame * 0.4).astype(frame.dtype)  # 40% 밝기로 어둡게
+        text = f"AWAY FROM SEAT  {_mmss(state.missing_seconds)}"
+        font, scale, thick = cv2.FONT_HERSHEY_SIMPLEX, 1.2, 3
+        (tw, th), _ = cv2.getTextSize(text, font, scale, thick)
+        cv2.putText(frame, text, ((w - tw) // 2, h // 2), font, scale, (0, 0, 255), thick)
+
+    # 2) 오른쪽 위: 자리 상태 + 이번 실행의 이탈 횟수·총 시간
+    if state.status == "PRESENT":
+        text, color = "Seat: PRESENT", (0, 200, 0)  # 초록
+    elif state.status == "CHECKING":
+        text, color = f"Seat: CHECKING {state.missing_seconds:.1f}s", (0, 255, 255)  # 노랑
+    else:
+        text, color = f"Seat: AWAY {_mmss(state.missing_seconds)}", (0, 0, 255)  # 빨강
+    lines = [(text, color, 0.7, 2),
+             (f"Left seat: {state.away_count} times, total {_mmss(state.total_away_seconds)}",
+              (255, 255, 255), 0.5, 1)]
+    y = 30
+    for line, col, scale, thick in lines:
+        (tw, _), _ = cv2.getTextSize(line, cv2.FONT_HERSHEY_SIMPLEX, scale, thick)
+        cv2.putText(frame, line, (w - tw - 10, y), cv2.FONT_HERSHEY_SIMPLEX, scale, col, thick)
+        y += 25
+
+
 def draw_status(frame, face_found: bool, fps: float):
     """왼쪽 위에 얼굴 인식 여부와 FPS(초당 처리 프레임 수)를 쓴다.
 

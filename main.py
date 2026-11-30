@@ -4,9 +4,11 @@
 - 1단계: 웹캠 화면 + 얼굴 랜드마크 표시
 - 2단계: 눈 감김 감지 (EAR 계산, 오래 감으면 졸음 경고)
 - 3단계: 얼굴 방향, 시선 방향 추정 (화면을 보는지 판단, 고개 숙임이면 눈 감김을 엄격하게 판단)
+- 4단계: 자리 이탈 감지 (얼굴이 일정 시간 이상 안 보이면 자리 이탈, 횟수·총 시간 세기)
 
 실행:  python main.py
        python main.py --ear-threshold 0.18 --drowsy-seconds 2   (기준값을 바꿔서 실행)
+       python main.py --away-seconds 8                          (자리 이탈 판단 시간 바꾸기)
 키:    q = 종료
        c = 보정 (3초 동안 눈을 편하게 뜨고 화면 가운데 보기)
            → 눈 감김 기준값과 '화면을 보는 방향'을 내게 맞게 정한다
@@ -18,6 +20,7 @@
 import argparse
 import sys
 import time
+from datetime import datetime
 
 import cv2
 
@@ -29,11 +32,13 @@ from focuseye.drawing import (
     draw_eye_points,
     draw_eye_state,
     draw_face_landmarks,
+    draw_presence,
     draw_status,
 )
 from focuseye.eye_state import SCREEN_LEFT_EYE, SCREEN_RIGHT_EYE, EyeStateDetector, eye_points
 from focuseye.face_tracker import FaceTracker
 from focuseye.head_gaze import DirectionEstimator
+from focuseye.presence import PresenceDetector
 
 WINDOW_NAME = "FocusEye+"
 
@@ -51,6 +56,8 @@ def main():
                         help=f"눈 감김 기준 EAR (기본 {config.EAR_THRESHOLD})")
     parser.add_argument("--drowsy-seconds", type=float, default=config.DROWSY_SECONDS,
                         help=f"졸음 판단 시간(초) (기본 {config.DROWSY_SECONDS})")
+    parser.add_argument("--away-seconds", type=float, default=config.AWAY_SECONDS,
+                        help=f"자리 이탈 판단 시간(초) (기본 {config.AWAY_SECONDS})")
     args = parser.parse_args()
 
     cap = cv2.VideoCapture(args.camera)
@@ -58,7 +65,8 @@ def main():
         print(f"[오류] {args.camera}번 웹캠을 열 수 없습니다. 연결 상태나 카메라 권한을 확인하세요.")
         return 1
 
-    print(f"[설정] 눈 감김 기준 EAR = {args.ear_threshold}, 졸음 판단 시간 = {args.drowsy_seconds}초")
+    print(f"[설정] 눈 감김 기준 EAR = {args.ear_threshold}, 졸음 판단 시간 = {args.drowsy_seconds}초,"
+          f" 자리 이탈 판단 시간 = {args.away_seconds}초")
     print("[안내] c 키: 3초 동안 눈을 편하게 뜨고 화면 가운데를 보면,")
     print("       눈 감김 기준값과 '화면을 보는 방향'을 내게 맞게 자동으로 정합니다.")
 
@@ -81,6 +89,8 @@ def main():
         smoothing=config.ANGLE_SMOOTHING,
         calibration_seconds=config.CALIBRATION_SECONDS,
     )
+    # 4단계: 자리 이탈
+    presence_detector = PresenceDetector(away_seconds=args.away_seconds)
 
     exit_code = 0
     fps = 0.0
@@ -135,16 +145,28 @@ def main():
                     eye_points(face, SCREEN_RIGHT_EYE, width, height),
                 ])
             else:
-                # 얼굴이 안 보이면 기록을 지운다 (자리 이탈은 4단계에서 처리)
+                # 얼굴이 안 보이면 눈·방향 기록을 지운다 (자리 이탈은 아래 4단계에서 판단)
                 eye_detector.reset()
                 direction_estimator.reset()
                 eyes_were_closed = False
+
+            # 4단계: 자리 이탈 (얼굴이 보이는지를 시간과 함께 본다)
+            presence = presence_detector.update(face_found, now)
+            if presence.just_left:
+                print(f"[자리 이탈] {datetime.now():%H:%M:%S} 자리를 떠났습니다"
+                      f" ({args.away_seconds:.0f}초 넘게 얼굴이 안 보임, {presence.away_count}번째)")
+            if presence.just_returned:
+                print(f"[복귀] {datetime.now():%H:%M:%S} {presence.last_away_seconds:.0f}초 만에 돌아왔습니다"
+                      f" (총 이탈 {presence.total_away_seconds:.0f}초)")
 
             # FPS 계산 (부드럽게 보이도록 이전 값과 섞는다)
             fps = 0.9 * fps + 0.1 * (1.0 / max(now - prev_time, 1e-6))
             prev_time = now
 
             # 화면에 정보 표시
+            #   자리 이탈 표시를 맨 먼저 그린다. (이탈 중이면 화면을 어둡게 하는데,
+            #   나중에 그리면 다른 글자까지 어두워지기 때문)
+            draw_presence(frame, presence)
             draw_status(frame, face_found, fps)
             if eye_state is not None:
                 draw_eye_state(frame, eye_state)

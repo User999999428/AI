@@ -38,7 +38,7 @@ FocusEye+ 작업 시 지켜야 할 규칙. 프로젝트 소개는 README.md 참�
 1. 웹캠 화면 + 얼굴 랜드마크 표시 ← 완료
 2. 눈 감김 감지 ← 완료 (EAR + 감은 시간, c 키 보정)
 3. 얼굴 방향, 시선 방향 추정 ← 완료 (고개+눈동자 합산 시선, 고개 숙임 시 엄격한 EAR 기준)
-4. 자리 이탈 감지
+4. 자리 이탈 감지 ← 완료 (얼굴이 5초 넘게 안 보이면 AWAY, 횟수·총 시간)
 5. 집중도 점수 계산
 6. 그래프, 알림, 세션 기록
 
@@ -75,6 +75,9 @@ FocusEye+ 작업 시 지켜야 할 규칙. 프로젝트 소개는 README.md 참�
     숙임 판단은 고개 각도만 사용 (눈 감으면 눈동자를 믿을 수 없어서). 숙여도 눈 감김을 무시하지는 않는다.
   - main.py에서 3단계를 먼저 계산하고(head_down 필요), 눈 감음 여부는 앞 프레임 값을 쓴다.
   - `c` 키 보정은 2단계(EAR 기준)와 3단계(정면 방향)를 같은 3초 동안 함께 한다.
+- 4단계: 상태 PRESENT / CHECKING(잠깐 안 보임) / AWAY(AWAY_SECONDS 이상). 비운 시간은 얼굴이
+  처음 사라진 시각부터 센다. 이탈 횟수·총 시간은 메모리에만 있다 (파일 저장은 6단계).
+  `draw_presence`는 이탈 시 화면을 어둡게 하므로 다른 그리기보다 먼저 호출한다.
 
 ## 파일 구조
 
@@ -83,7 +86,8 @@ FocusEye+ 작업 시 지켜야 할 규칙. 프로젝트 소개는 README.md 참�
 - `focuseye/config.py`: 사용자가 바꿀 수 있는 기준값 모음
 - `focuseye/eye_state.py`: 2단계 EAR 계산, 눈 감김·졸음 판단, 보정 (`EyeStateDetector`)
 - `focuseye/head_gaze.py`: 3단계 고개 각도, 눈동자 비율, 시선, 화면 보는지, 고개 숙임 (`DirectionEstimator`)
-- `focuseye/drawing.py`: 랜드마크·상태 텍스트·EAR 막대·졸음 경고·고개 화살표·시선 표시 그리기
+- `focuseye/presence.py`: 4단계 자리 이탈 판단 (`PresenceDetector`)
+- `focuseye/drawing.py`: 랜드마크·상태 텍스트·EAR 막대·졸음 경고·고개 화살표·시선·자리 상태 그리기
 - `docs/`: 단계별 원리 설명 (보고서용), `dataset_cew.md` (CEW 출처·라이선스)
 - `tools/eval_ear_photos.py`: 사진 데이터셋으로 EAR 기준값별 정확도 검증 (웹캠 불필요)
   - 폴더/파일 이름의 `close`/`open`으로 라벨을 정한다. `--list`로 구조 먼저 확인.

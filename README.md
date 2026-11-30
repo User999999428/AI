@@ -42,7 +42,7 @@
 - [x] **1단계**: 웹캠 화면 띄우기 + 얼굴 랜드마크 표시
 - [x] **2단계**: 눈 감김 감지 (원리 설명: [docs/stage2_eye_closure.md](docs/stage2_eye_closure.md))
 - [x] **3단계**: 얼굴 방향, 시선 방향 추정 (원리 설명: [docs/stage3_head_gaze.md](docs/stage3_head_gaze.md))
-- [ ] 4단계: 자리 이탈 감지
+- [x] **4단계**: 자리 이탈 감지 (원리 설명: [docs/stage4_presence.md](docs/stage4_presence.md))
 - [ ] 5단계: 집중도 점수 계산
 - [ ] 6단계: 그래프, 알림, 세션 기록
 
@@ -148,6 +148,9 @@ python main.py
 | 코에서 나오는 파란 화살표 | 고개가 향하는 방향 (정면이면 거의 안 보임) |
 | `Gaze: yaw .. pitch ..` | 시선 각도 = 고개 + 눈동자. 눈을 감으면 고개 각도만 씀 |
 | `Looking: SCREEN` / `AWAY (방향)` | 화면을 보는 중 / 딴 곳을 봄 (LEFT, RIGHT, UP, DOWN) |
+| 오른쪽 위 `Seat: PRESENT` / `CHECKING 2.3s` / `AWAY 0:12` | 자리에 있음 / 얼굴이 잠깐 안 보임(아직 이탈 아님) / 자리 이탈 |
+| `Left seat: 2 times, total 1:05` | 이번 실행에서 자리를 떠난 횟수와 비운 총 시간 |
+| 화면이 어두워지고 `AWAY FROM SEAT` | 얼굴이 5초 넘게 안 보여 자리 이탈로 판단됨 |
 
 ### 키
 
@@ -179,6 +182,7 @@ python main.py
 | `GAZE_PITCH_LIMIT_DEG` | 15 | 시선이 위아래로 이 각도(°) 안이면 화면을 보는 것으로 봄 |
 | `HEAD_DOWN_DEG` | 20 | 고개를 이 각도(°)보다 더 숙이면 "고개 숙임" |
 | `HEAD_DOWN_EAR_THRESHOLD` | 0.10 | 고개 숙임일 때 쓰는 엄격한 눈 감김 기준값 |
+| `AWAY_SECONDS` | 5 | 얼굴이 이 시간(초) 넘게 안 보이면 자리 이탈. 실행 옵션 `--away-seconds`로도 변경 |
 
 ### 웹캠 없이 사진으로 검증하기
 
@@ -274,6 +278,7 @@ AI/
 │   ├── face_tracker.py     # MediaPipe로 얼굴 랜드마크 찾기
 │   ├── eye_state.py        # 2단계: EAR 계산, 눈 감김·졸음 판단, 보정
 │   ├── head_gaze.py        # 3단계: 고개 각도, 눈동자 위치, 시선, 화면을 보는지, 고개 숙임
+│   ├── presence.py         # 4단계: 자리 이탈 (얼굴이 안 보인 시간, 이탈 횟수·총 시간)
 │   └── drawing.py          # 화면에 랜드마크·상태 글자 그리기
 ├── tools/
 │   └── eval_ear_photos.py  # 웹캠 없이 사진(CEW 등)으로 EAR 기준값별 정확도 검증
@@ -281,6 +286,7 @@ AI/
 ├── docs/
 │   ├── stage2_eye_closure.md  # 눈 감김 감지 원리 (보고서용)
 │   ├── stage3_head_gaze.md # 얼굴·시선 방향 추정 원리, 고개 숙임 문제 (보고서용)
+│   ├── stage4_presence.md  # 자리 이탈 감지 원리 (보고서용)
 │   └── dataset_cew.md      # CEW 데이터셋 출처·라이선스·사용법
 ├── models/                 # AI 모델 (자동 다운로드, git에 안 올림)
 ├── data/                   # 외부 데이터셋 (예: CEW). 재배포 금지 → git에 절대 안 올림
