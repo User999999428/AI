@@ -12,6 +12,8 @@ FocusEye+ 작업 시 지켜야 할 규칙. 프로젝트 소개는 README.md 참�
 1. **얼굴 영상·사진을 절대 파일로 저장하지 않는다.**
    - `cv2.imwrite`, `cv2.VideoWriter`, 스크린샷 저장 등 금지.
    - 저장 가능한 것은 숫자 데이터(점수, 시각, 각도, 상태 등)뿐.
+   - 예외: 숫자 기록으로 그린 '그래프 그림'(`tools/plot_session.py --save`)은 얼굴이 아니므로 저장 가능.
+   - 공부 기록 `sessions/`는 숫자만 있지만 개인 기록이라 `.gitignore`로 GitHub에 올리지 않는다.
    - 영상을 인터넷으로 보내지 않는다. 분석은 모두 로컬에서.
 2. **주석은 한국어로, 고등학생이 이해할 수 있게 쉽게** 쓴다.
    - 사용자는 코드를 이해하면서 진행하고 싶어 한다. 왜 그렇게 하는지도 짧게 설명.
@@ -40,7 +42,7 @@ FocusEye+ 작업 시 지켜야 할 규칙. 프로젝트 소개는 README.md 참�
 3. 얼굴 방향, 시선 방향 추정 ← 완료 (고개+눈동자 합산 시선, 고개 숙임 시 엄격한 EAR 기준)
 4. 자리 이탈 감지 ← 완료 (얼굴이 5초 넘게 안 보이면 AWAY, 횟수·총 시간)
 5. 집중도 점수 계산 ← 완료 (상태 6가지 분류, 최근 60초 시간 평균 × 100)
-6. 그래프, 알림, 세션 기록
+6. 그래프, 알림, 세션 기록 ← 완료 (화면 아래 5분 그래프, 졸음·집중도 낮음 알림, sessions/ 숫자 CSV)
 
 ## 기술 메모
 
@@ -82,6 +84,10 @@ FocusEye+ 작업 시 지켜야 할 규칙. 프로젝트 소개는 README.md 참�
   DISTRACTED(화면 밖 2초 초과) > FOCUSED. 점수는 프레임 수가 아니라 시간(dt) 가중 평균, dt는 최대 1초.
   상태 점수(FOCUS_WEIGHTS)는 설계자가 정한 값이며 실험 근거가 없다 → 문서에도 그렇게 밝힌다.
   알림·그래프·파일 저장은 6단계 범위라 5단계에서는 만들지 않았다.
+- 6단계: 알림은 '졸음 시작'(소리, 10초 쉼)과 'LOW이면서 지금 DISTRACTED/DROWSY'(소리+문구, 60초 쉼)만.
+  자리 비움 중이나 돌아와 화면을 보는 중에는 울리지 않는다. 소리는 기다리지 않고 재생(영상 멈춤 방지),
+  실패해도 무시. `m` 키로 음소거. 세션 기록은 1초마다 flush, main.py의 try/finally에서 항상 close()
+  (summary.csv 이어 쓰기: BOM은 새 파일일 때만). 키 안내 줄은 화면 아래(그래프 위)에 그린다.
 
 ## 파일 구조
 
@@ -92,6 +98,9 @@ FocusEye+ 작업 시 지켜야 할 규칙. 프로젝트 소개는 README.md 참�
 - `focuseye/head_gaze.py`: 3단계 고개 각도, 눈동자 비율, 시선, 화면 보는지, 고개 숙임 (`DirectionEstimator`)
 - `focuseye/presence.py`: 4단계 자리 이탈 판단 (`PresenceDetector`)
 - `focuseye/focus_score.py`: 5단계 상태 분류와 집중도 점수 (`FocusScorer`)
+- `focuseye/alerts.py`: 6단계 알림 규칙과 소리 (`AlertManager`, `play_alert_sound`)
+- `focuseye/session_log.py`: 6단계 세션 기록 (`SessionRecorder`) → `sessions/` (git 제외)
+- `tools/plot_session.py`: 세션 CSV로 matplotlib 그래프 (창 표시, `--save`로 PNG)
 - `focuseye/drawing.py`: 랜드마크·상태 텍스트·EAR 막대·졸음 경고·고개 화살표·시선·자리 상태 그리기
 - `docs/`: 단계별 원리 설명 (보고서용), `dataset_cew.md` (CEW 출처·라이선스)
 - `tools/eval_ear_photos.py`: 사진 데이터셋으로 EAR 기준값별 정확도 검증 (웹캠 불필요)

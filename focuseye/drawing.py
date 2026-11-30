@@ -6,6 +6,7 @@
 import math
 
 import cv2
+import numpy as np
 from mediapipe.tasks.python import vision
 
 _draw = vision.drawing_utils
@@ -204,7 +205,57 @@ def draw_focus(frame, state):
     right_text(f"Session avg: {avg}", 172, 0.5, (255, 255, 255), 1)
 
 
-def draw_status(frame, face_found: bool, fps: float):
+def draw_graph(frame, history, graph_seconds, good, low):
+    """6단계: 화면 아래에 최근 집중도 꺾은선 그래프를 그린다.
+
+    history: [(경과 시간 초, 점수), ...]  (세션 기록에서 1초마다 쌓인 값)
+    """
+    h, w = frame.shape[:2]
+    panel_h = 90
+    top = h - panel_h
+    left, right = 40, w - 10
+
+    # 1) 반투명 어두운 바탕
+    panel = frame[top:h, :]
+    panel[:] = (panel * 0.35).astype(frame.dtype)
+
+    def y_of(score):  # 점수(0~100) → 화면 y 좌표 (위가 100점)
+        return int(top + 8 + (100 - score) / 100 * (panel_h - 22))
+
+    # 2) 기준선: GOOD(초록), LOW(빨강) 점선 느낌의 얇은 선
+    for value, color in ((good, (0, 150, 0)), (low, (0, 0, 180))):
+        cv2.line(frame, (left, y_of(value)), (right, y_of(value)), color, 1)
+        cv2.putText(frame, str(value), (5, y_of(value) + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.35, color, 1)
+    cv2.putText(frame, f"Focus (last {graph_seconds // 60} min)", (left, h - 4),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.4, (200, 200, 200), 1)
+
+    if not history:
+        return
+    # 3) 최근 graph_seconds초 기록만 꺾은선으로. 가장 최근이 오른쪽 끝
+    latest = history[-1][0]
+    points = []
+    for t, score in history:
+        if t < latest - graph_seconds:
+            continue
+        x = int(right - (latest - t) / graph_seconds * (right - left))
+        points.append((x, y_of(score)))
+    if len(points) >= 2:
+        cv2.polylines(frame, [np.array(points, dtype=np.int32)], False, (255, 255, 255), 2)
+
+
+def draw_alert(frame, message):
+    """6단계: 알림 문구를 화면 위쪽 가운데에 노란 상자로 띄운다."""
+    if not message:
+        return
+    h, w = frame.shape[:2]
+    font, scale, thick = cv2.FONT_HERSHEY_SIMPLEX, 0.9, 2
+    (tw, th), _ = cv2.getTextSize(message, font, scale, thick)
+    x, y = (w - tw) // 2, int(h * 0.3)
+    cv2.rectangle(frame, (x - 15, y - th - 15), (x + tw + 15, y + 15), (0, 200, 255), -1)
+    cv2.putText(frame, message, (x, y), font, scale, (0, 0, 0), thick)
+
+
+def draw_status(frame, face_found: bool, fps: float, sound_on: bool = True):
     """왼쪽 위에 얼굴 인식 여부와 FPS(초당 처리 프레임 수)를 쓴다.
 
     OpenCV 기본 글꼴은 한글을 못 그리므로 화면 글자는 영어로 쓴다.
@@ -215,4 +266,8 @@ def draw_status(frame, face_found: bool, fps: float):
         text, color = "Face: NOT FOUND", (0, 0, 255)  # 빨간색
     cv2.putText(frame, text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
     cv2.putText(frame, f"FPS: {fps:.1f}", (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-    cv2.putText(frame, "q: quit   c: calibrate (look at screen)", (10, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1)
+    # 키 안내: 오른쪽의 집중도 글자와 겹치지 않도록 아래쪽(그래프 바로 위)에 쓴다
+    h = frame.shape[0]
+    sound = "ON" if sound_on else "OFF"
+    cv2.putText(frame, f"q: quit   c: calibrate (look at screen)   m: sound {sound}", (10, h - 98),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (230, 230, 230), 1)

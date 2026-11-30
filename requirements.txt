@@ -9,3 +9,7 @@ mediapipe==1.2.3
 # 주의: mediapipe가 opencv-contrib-python을 함께 설치한다.
 #       opencv-python을 따로 설치하면 둘이 충돌하므로 넣지 않는다.
 opencv-contrib-python>=4.10
+
+# 그래프: 세션 기록으로 집중도 그래프 그리기 (tools/plot_session.py)
+# mediapipe가 함께 설치하지만, 이 프로젝트가 직접 쓰므로 적어 둔다
+matplotlib>=3.8

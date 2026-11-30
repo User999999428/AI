@@ -44,7 +44,7 @@
 - [x] **3단계**: 얼굴 방향, 시선 방향 추정 (원리 설명: [docs/stage3_head_gaze.md](docs/stage3_head_gaze.md))
 - [x] **4단계**: 자리 이탈 감지 (원리 설명: [docs/stage4_presence.md](docs/stage4_presence.md))
 - [x] **5단계**: 집중도 점수 계산 (원리 설명: [docs/stage5_focus_score.md](docs/stage5_focus_score.md))
-- [ ] 6단계: 그래프, 알림, 세션 기록
+- [x] **6단계**: 그래프, 알림, 세션 기록 (원리 설명: [docs/stage6_graph_alert_log.md](docs/stage6_graph_alert_log.md))
 
 ---
 
@@ -154,6 +154,8 @@ python main.py
 | 오른쪽 `Focus 85 (GOOD)` + 막대 | 최근 60초의 집중도 (0~100). GOOD 초록 / OK 노랑 / LOW 빨강 |
 | `Now: FOCUSED` | 지금 상태: FOCUSED(집중), READING(고개 숙여 책 보는 중), DISTRACTED(딴 곳 봄), DROWSY(졸음), AWAY(자리 이탈), UNKNOWN(얼굴 잠깐 안 보임) |
 | `Session avg: 78` | 프로그램을 켠 뒤 전체 평균 집중도 (종료할 때 콘솔에도 나옴) |
+| 화면 아래 꺾은선 그래프 | 최근 5분 집중도 변화 (초록 선 70 = GOOD, 빨간 선 40 = LOW) |
+| 노란 상자 `Focus is LOW - let's get back to it!` | 집중도가 낮은데 지금도 딴 곳을 보거나 졸 때 알림 (소리와 함께, 60초에 한 번까지) |
 
 ### 키
 
@@ -161,6 +163,7 @@ python main.py
 |---|---|
 | `q` | 종료 |
 | `c` | **보정**: 3초 동안 눈을 편하게 뜨고 **화면 가운데**를 보면 ① 눈 감김 기준값 ② "화면을 보는 방향(0°)"을 내게 맞게 자동으로 정함. 실행할 때마다 한 번 하는 것을 추천 |
+| `m` | 알림 소리 켜기/끄기 (도서관 등 조용한 곳에서) |
 
 ### 기준값 바꾸기 (사람마다 다름)
 
@@ -190,6 +193,30 @@ python main.py
 | `SCORE_WINDOW_SECONDS` | 60 | 최근 몇 초의 평균으로 집중도를 낼지 |
 | `LOOK_AWAY_GRACE_SECONDS` | 2 | 이 시간(초)까지는 딴 데를 봐도 감점하지 않음 |
 | `SCORE_GOOD` / `SCORE_LOW` | 70 / 40 | 등급 기준 점수 |
+| `GRAPH_SECONDS` | 300 | 화면 아래 그래프에 보여 줄 시간(초) |
+| `ALERT_SOUND` | True | 알림 소리 (실행 중 `m` 키로도 변경) |
+| `LOW_ALERT_COOLDOWN_SECONDS` | 60 | 집중도 낮음 알림을 다시 울리기까지 쉬는 시간(초) |
+| `DROWSY_ALERT_COOLDOWN_SECONDS` | 10 | 졸음 알림 소리를 다시 울리기까지 쉬는 시간(초) |
+
+### 공부 기록 보기 (세션 기록)
+
+프로그램을 켜면 `sessions/` 폴더에 공부 기록이 **숫자로만** 저장됩니다(사진·영상 저장 안 함).
+
+| 파일 | 내용 |
+|---|---|
+| `sessions/session_날짜_시각.csv` | 1초마다 집중도, 상태, 눈 뜬 정도, 시선 각도 |
+| `sessions/summary.csv` | 공부할 때마다 한 줄: 시간, 평균 집중도, 상태별 시간, 자리 이탈·졸음 횟수 |
+
+종료(`q`)하면 콘솔에 요약이 나옵니다. 끝난 뒤 전체 그래프는 이렇게 봅니다.
+
+```bash
+python tools/plot_session.py
+```
+
+- 지난 기록 목록: `python tools/plot_session.py --list`
+- 보고서용 그림 파일로 저장: `python tools/plot_session.py --save`
+  (기록 파일 옆에 PNG 생성. 숫자로 그린 그래프이고 얼굴 사진이 아님)
+- `sessions/`는 개인 기록이라 GitHub에 올라가지 않습니다 (`.gitignore`). 컴퓨터마다 따로 쌓입니다.
 
 ### 웹캠 없이 사진으로 검증하기
 
@@ -228,6 +255,7 @@ python tools/eval_ear_photos.py
 | 가상환경 `.venv/` | X (컴퓨터마다 다름) | `setup.bat` / `setup.sh` 한 번 실행 |
 | 모델 `models/` | X (용량 때문) | 첫 실행 때 자동 다운로드 |
 | 외부 데이터셋 `data/` | X (재배포 금지) | 필요한 컴퓨터에서 직접 내려받아 넣기 |
+| 공부 기록 `sessions/` | X (개인 기록) | 컴퓨터마다 따로 쌓임. 합치려면 직접 옮기기 |
 | 얼굴 영상·사진 | X (애초에 저장 안 함) | - |
 
 ### 새 컴퓨터에서 처음 한 번
@@ -287,15 +315,20 @@ AI/
 │   ├── head_gaze.py        # 3단계: 고개 각도, 눈동자 위치, 시선, 화면을 보는지, 고개 숙임
 │   ├── presence.py         # 4단계: 자리 이탈 (얼굴이 안 보인 시간, 이탈 횟수·총 시간)
 │   ├── focus_score.py      # 5단계: 상태 분류 + 최근 60초 집중도 점수
+│   ├── alerts.py           # 6단계: 알림 (졸음 시작, 집중도 낮음), 소리
+│   ├── session_log.py      # 6단계: 세션 기록 (1초마다 숫자 CSV, 종료 요약)
 │   └── drawing.py          # 화면에 랜드마크·상태 글자 그리기
 ├── tools/
-│   └── eval_ear_photos.py  # 웹캠 없이 사진(CEW 등)으로 EAR 기준값별 정확도 검증
+│   ├── eval_ear_photos.py  # 웹캠 없이 사진(CEW 등)으로 EAR 기준값별 정확도 검증
+│   └── plot_session.py     # 세션 기록으로 집중도 그래프 그리기
 ├── results/                # 검증 결과 숫자 요약 (CSV, 사진 없음)
+├── sessions/               # 공부 기록 (숫자 CSV, 자동 생성, git에 안 올림)
 ├── docs/
 │   ├── stage2_eye_closure.md  # 눈 감김 감지 원리 (보고서용)
 │   ├── stage3_head_gaze.md # 얼굴·시선 방향 추정 원리, 고개 숙임 문제 (보고서용)
 │   ├── stage4_presence.md  # 자리 이탈 감지 원리 (보고서용)
 │   ├── stage5_focus_score.md  # 집중도 점수 계산 원리 (보고서용)
+│   ├── stage6_graph_alert_log.md  # 그래프·알림·세션 기록 (보고서용)
 │   └── dataset_cew.md      # CEW 데이터셋 출처·라이선스·사용법
 ├── models/                 # AI 모델 (자동 다운로드, git에 안 올림)
 ├── data/                   # 외부 데이터셋 (예: CEW). 재배포 금지 → git에 절대 안 올림
