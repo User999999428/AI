@@ -1,6 +1,6 @@
 # 모델 학습·평가 결과 (자동 생성)
 
-> 자동 생성: 2026-12-01 14:01 · `python tools/train_models.py` · 무작위 시드 42
+> 자동 생성: 2026-12-01 14:04 · `python tools/train_models.py` · 무작위 시드 42
 
 양성(찾아야 할 대상) = **눈 감음**. 입력 = `ear_left`, `ear_right`, `head_pitch`, `head_yaw` (기준값 규칙은 두 눈 평균 `ear`만 씀)
 
