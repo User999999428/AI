@@ -169,6 +169,7 @@
 | 2026-11-30 | 클라우드(Claude) | 발표 정리: `docs/presentation/slides_outline.md`(10장, 바이브코딩 사례 4개), `poster_summary.md`(3단). 실측 숫자만 넣고, 모델·실험·100×100 결과는 ⏳ 칸으로 남김 |
 | 2026-12-01 | Windows (사용자) | CEW 100×100 확보(눈 뜸 1231 / 감음 1192), extract_photo_features → eda_report → train_models 실행, 결과 push (f1a4c3c). 웹캠 수집·10분 실험은 아직 안 함 |
 | 2026-12-01 | 클라우드(Claude) | 실제 결과로 slides_outline·poster_summary 숫자 채움 (웹캠·실험은 '추후 측정'), model_results.md 한계 문장 수정, 두 CEW 판 중복(누수) 가능성 발견 → train_models는 100×100만 쓰도록 수정, eda_report 그림 3 제목·'고개 숙인 사진 비율' 특징 추가 |
+| 2026-12-01 | 클라우드(Claude) | 수행평가 평가요소에 맞춘 최종 원고: `docs/presentation/ppt_script.md`(12장+예비 2장, 발표 대본·예상 질문·제출 체크·동료 평가 메모), `poster_layout.md`(3단 배치·전체 글) |
 
 ## 메모 / 문제점
 
