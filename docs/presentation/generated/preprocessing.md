@@ -1,6 +1,6 @@
 # 전처리 전/후 비교 (자동 생성)
 
-> 자동 생성: 2026-12-01 14:00 · `python tools/eda_report.py`
+> 자동 생성: 2026-12-01 14:01 · `python tools/eda_report.py`
 
 ## 사진 데이터 (CEW)
 
