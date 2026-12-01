@@ -16,7 +16,9 @@
   → 실제 공부하며 사용해 보고 기준값·상태 점수 다듬기 → 보고서 작성 (`docs/stage2~6` 활용)
 - **데이터 과학 발표 준비 중** (`docs/presentation/`): 데이터 수집 도구·전처리·EDA 스크립트 완성 (가짜 데이터로 검증).
   모델 비교 스크립트(`tools/train_models.py`)와 문서 06·07 완성 (가짜 데이터로 검증).
-  **실제 데이터로 eda_report → train_models 실행 필요** → 결과로 프로그램에 쓸 방식 결정
+  **CEW 사진으로 eda_report → train_models 실행 완료 (2026-12-01)** → 결론: 기준값 규칙(0.18) 유지
+  (규칙 F1 0.975, 결정 트리 0.979, 차이 +0.003 < 기준 0.03). 발표 자료(slides_outline, poster_summary)에 실제 숫자 반영.
+  **웹캠 데이터 수집과 10분 실험은 추후 측정**. 두 CEW 판 중복 가능성 → 100×100만으로 `train_models.py` 재실행 권장.
   평가 실험 모드(`main.py --experiment`)와 분석 스크립트(`tools/eval_experiment.py`), 문서 08 완성 (가짜 데이터로 검증).
 
 ## 1단계 확인 목록 (내 웹캠으로 직접 확인) - 2026-11-19 Windows에서 확인
@@ -124,20 +126,21 @@
 ## 데이터 과학 발표 확인 목록 (내 컴퓨터에서 실행)
 
 - [ ] `git pull` → `setup.bat` (pandas 설치)
-- [ ] CEW 100×100을 `data/dataset_B_FacialImages/`에 넣고 `python tools/extract_photo_features.py --list` → 눈 뜸 ____장 / 감음 ____장
-- [ ] `python tools/extract_photo_features.py` → 얼굴 찾음: 원본 ____ / +여백 ____ / +확대 ____
-- [ ] `python tools/collect_webcam.py` → 라벨마다 2~3번 기록 (open / closed / reading / head_down_closed / smile)
-- [ ] `python tools/eda_report.py` → `docs/presentation/generated/`에 표 3개 + 그래프 4장 생성
-- [ ] 그래프 글자가 한글로 나오는지 (안 나오면 영어로 나옴)
+- [x] CEW 100×100을 `data/dataset_B_FacialImages/`에 넣고 `python tools/extract_photo_features.py --list` → 눈 뜸 **1231**장 / 감음 **1192**장
+- [x] `python tools/extract_photo_features.py` → 얼굴 찾음 (100×100 감음/뜸/고해상도 감음): 원본 1160/1227/1161 / +여백 1169/1229/1172 / +확대 1167/1229/1169
+- [ ] `python tools/collect_webcam.py` → 라벨마다 2~3번 기록 (open / closed / reading / head_down_closed / smile) ← **추후 측정** (아직 0개)
+- [x] `python tools/eda_report.py` → `docs/presentation/generated/`에 표 3개 + 그래프 4장 생성 (2026-12-01, CEW만)
+- [x] 그래프 글자가 한글로 나오는지 → 한글로 나옴
 - [ ] `git add docs/presentation/generated` → commit → push (숫자 요약과 그래프만, `data/`는 안 올라가는지 `git status`로 확인)
-- [ ] `python tools/train_models.py` → 모델 비교 결과·그래프 4장 (`generated/model_results.md`)
-  - [ ] 결론으로 고른 방식: ____ (F1 규칙 ____ / 로지스틱 ____ / 트리 ____)
-  - [ ] 책 읽기 오판·고개 숙이고 감음 놓침 비율 확인 → 프로그램에 고른 방식 반영 (다음 작업)
-- [ ] 평가 실험: `python main.py --experiment` → `c` 보정 → `e` 시작 → 10분 → `q`
+- [x] `python tools/train_models.py` → 모델 비교 결과·그래프 4장 (`generated/model_results.md`)
+  - [ ] **(권장) 다시 실행**: 고친 스크립트는 100×100만 씀 (두 CEW 판 중복으로 인한 누수 방지) → 발표 숫자 갱신
+  - [x] 결론으로 고른 방식: **기준값 규칙 유지** (F1 규칙 0.975 / 로지스틱 0.975 / 트리 0.979)
+  - [ ] 책 읽기 오판·고개 숙이고 감음 놓침 비율 확인 ← 웹캠 데이터 필요 (추후 측정). 단, CEW에서도 현재 프로그램 규칙이 감은 눈을 5장 더 놓침
+- [ ] 평가 실험: `python main.py --experiment` → `c` 보정 → `e` 시작 → 10분 → `q` ← **추후 측정**
   - [ ] `python tools/eval_experiment.py` → 전체 정확도 ____%, 활동별: 화면 __ / 책 __ / 휴대폰 __ / 눈 감기 __ / 자리 비우기 __
   - [ ] 가장 많이 틀린 활동과 원인: ____
 - [ ] `git add docs/presentation/generated` → commit → push (모델·실험 결과 포함)
-- [ ] 결과로 `slides_outline.md`, `poster_summary.md`의 ⏳ 칸 채우기
+- [x] 결과로 `slides_outline.md`, `poster_summary.md`의 ⏳ 칸 채우기 (2026-12-01, 웹캠·실험은 '추후 측정'으로 표시)
 
 ## 작업 일지
 
@@ -164,6 +167,8 @@
 | 2026-11-30 | 클라우드(Claude) | 모델 비교: `tools/train_models.py` (기준값 규칙·현재 프로그램 규칙·로지스틱·결정 트리, take 단위 분리, 정확도·정밀도·재현율·F1·혼동행렬, 상황별 틀린 사례, 미리 정한 기준으로 결론), 문서 06·07. 실제 데이터가 없어 가짜 데이터로만 검증 |
 | 2026-11-30 | 클라우드(Claude) | 평가 실험: 10분 시간표(5개 활동 × 2회, 순서 섞음), `main.py --experiment` 화면 안내·소리, 세션 CSV에 정답 열 추가, `tools/eval_experiment.py`(활동별 정확도·혼동행렬·정밀도·반응 시간·원인 분석, fig9·10), 문서 08. 가짜 데이터로만 검증 |
 | 2026-11-30 | 클라우드(Claude) | 발표 정리: `docs/presentation/slides_outline.md`(10장, 바이브코딩 사례 4개), `poster_summary.md`(3단). 실측 숫자만 넣고, 모델·실험·100×100 결과는 ⏳ 칸으로 남김 |
+| 2026-12-01 | Windows (사용자) | CEW 100×100 확보(눈 뜸 1231 / 감음 1192), extract_photo_features → eda_report → train_models 실행, 결과 push (f1a4c3c). 웹캠 수집·10분 실험은 아직 안 함 |
+| 2026-12-01 | 클라우드(Claude) | 실제 결과로 slides_outline·poster_summary 숫자 채움 (웹캠·실험은 '추후 측정'), model_results.md 한계 문장 수정, 두 CEW 판 중복(누수) 가능성 발견 → train_models는 100×100만 쓰도록 수정, eda_report 그림 3 제목·'고개 숙인 사진 비율' 특징 추가 |
 
 ## 메모 / 문제점
 
@@ -178,3 +183,5 @@
   → 3단계 '책 보기 테스트'에서 ① 책 읽을 때 EAR ② 고개 숙이고 눈 감았을 때 EAR 을 재서
     그 사이 값으로 `HEAD_DOWN_EAR_THRESHOLD`를 다시 정해야 함.
 - 평소 기준값 0.18은 내 눈(뜸 0.31 / 감음 0.11)의 사이에 있어 적절함. `c` 키 보정을 하면 0.31 × 0.6 ≈ 0.19가 될 것으로 예상.
+- (2026-12-01) CEW 100×100 결과: 눈 뜸 중앙값 0.295 / 감음 0.048, 기준 0.18에서 뜸 9.0%·감음 1.2% 오분류. 모델 비교 결과 규칙 유지.
+- (2026-12-01) CEW 100×100과 고해상도는 같은 사진일 가능성이 높음 (감음 둘 다 1192장) → 이번 모델 결과는 두 판을 함께 써서 누수 가능성 있음. 재실행 권장.

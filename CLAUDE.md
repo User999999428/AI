@@ -121,6 +121,10 @@ FocusEye+ 작업 시 지켜야 할 규칙. 프로젝트 소개는 README.md 참�
     ② 로지스틱(표준화), ③ 결정 트리(깊이 3). 입력 ear_left, ear_right, head_pitch, head_yaw. 양성 = 감음.
     웹캠은 take 단위로 훈련/테스트 분리(누수 방지), 시드 42. 결론 기준(F1 +0.03, 트리 허용 0.01)은 결과 전에 고정 → 바꾸지 말 것.
     실제 데이터 결과를 확인하기 전에는 프로그램(eye_state.py) 판단 방식을 바꾸지 않는다.
+    CEW 100×100과 고해상도는 같은 사진일 가능성이 높다(감음 둘 다 1192장) → train_models는 둘 다 있으면 100×100만 쓴다
+    (`--include-highres`로 둘 다). 결과 문장(한계 등)은 웹캠 데이터 유무에 따라 달라진다 — 고정 문구 금지.
+  - 실제 결과 (2026-12-01, 100×100+고해상도 함께, 재실행 전): 규칙 F1 0.975 / 로지스틱 0.975 / 트리 0.979 → 규칙 유지.
+    현재 프로그램 규칙(고개 숙이면 0.10)은 감은 눈을 5장 더 놓침. 사진에는 고개 숙인 얼굴이 드묾 → 웹캠 데이터 필요.
   - 평가 실험: `main.py --experiment` (+ `e` 키 시작) → `focuseye/experiment.py`가 `experiments/schedule_10min.csv`
     안내, 활동 바뀔 때 소리. 세션 CSV에 exp_segment/exp_t/exp_activity(정답)만 추가 기록 — 판단 로직에는 절대 쓰지 않는다.
     실험 중 알림 소리는 끔. `tools/eval_experiment.py`: 활동→정답 ACTIVITY_TRUTH(screen→FOCUSED, book→READING,

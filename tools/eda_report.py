@@ -204,7 +204,10 @@ def figures(plt, ko, photo_raw, photo, webcam, photo_steps, webcam_steps):
         ax.axhline(TH_NORMAL, color="black", linestyle="--", label=T(f"평소 기준 {TH_NORMAL:.2f}", f"threshold {TH_NORMAL:.2f}"))
         ax.axhline(TH_HEAD_DOWN, color="gray", linestyle=":", label=T(f"고개 숙임 기준 {TH_HEAD_DOWN:.2f}", f"head-down {TH_HEAD_DOWN:.2f}"))
         ax.set_ylabel("EAR")
-        ax.set_title(T("CEW 사진과 내 웹캠의 EAR 비교", "EAR: CEW photos vs my webcam"))
+        if webcam.empty:  # 웹캠 데이터가 없으면 제목도 사실대로
+            ax.set_title(T("CEW 사진의 EAR 비교 (웹캠 데이터는 아직 없음)", "EAR: CEW photos (no webcam data yet)"))
+        else:
+            ax.set_title(T("CEW 사진과 내 웹캠의 EAR 비교", "EAR: CEW photos vs my webcam"))
         ax.legend(fontsize=8)
         fig.tight_layout(); fig.savefig(FIG_DIR / "fig3_cew_vs_webcam.png", dpi=150); plt.close(fig)
         made.append("fig3_cew_vs_webcam.png")
@@ -271,6 +274,14 @@ def findings(photo, webcam):
             out.append(f"**[{ds}] 눈 감은 사진의 EAR 분포.** 중앙값 {med(c):.3f}, "
                        f"{TH_NORMAL:.2f} 미만 {(c < TH_NORMAL).mean():.1%}, {TH_HEAD_DOWN:.2f} 미만 {(c < TH_HEAD_DOWN).mean():.1%} (그림 2). "
                        f"눈 뜬 사진이 없어 두 분포의 겹침은 알 수 없다.")
+    if not photo.empty:
+        # 사진 데이터에 '고개를 숙인 얼굴'이 얼마나 있나 → 책 읽기 상황을 사진으로 분석할 수 있는지
+        down = (photo["head_pitch"] < -config.HEAD_DOWN_DEG).mean()
+        head = "사진 데이터에는 고개를 숙인 얼굴이 드물다" if down < 0.05 else "사진 데이터에도 고개를 숙인 얼굴이 꽤 있다"
+        out.append(f"**{head}.** 고개를 {config.HEAD_DOWN_DEG}° 넘게 숙인(pitch < -{config.HEAD_DOWN_DEG}°) 사진은 "
+                   f"{down:.1%}이다 (그림 4)."
+                   + (" 그래서 사진만으로는 '책을 읽으려고 고개를 숙였을 때'를 분석하기 어렵다 → 웹캠 데이터가 필요하다."
+                      if down < 0.05 else ""))
     if not webcam.empty:
         wc = webcam[webcam["label"] == "closed"]["ear"]
         pc = photo[photo["label"] == "closed"]["ear"] if not photo.empty else pd.Series(dtype=float)

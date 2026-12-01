@@ -14,6 +14,7 @@ tools/eda_report.py가 만든 '전처리 끝난 숫자 데이터'로 세 모델�
     docs/presentation/generated/figures/fig5~8      혼동행렬, 모델 비교, 결정 트리, 상황별 정확도 그래프
 """
 
+import argparse
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -51,11 +52,19 @@ TREE_TOLERANCE = 0.01  # 결정 트리가 로지스틱보다 이 정도까지만
 
 # ── 1. 데이터 준비 ──────────────────────────────────────────
 
-def load():
+def load(include_highres=False):
     parts = []
     photo = PROCESSED_DIR / "photo_clean.csv"
     if photo.exists():
         d = pd.read_csv(photo, encoding="utf-8-sig")
+        # CEW 100×100과 고해상도는 같은 사진의 두 버전일 가능성이 높다 (눈 감음이 둘 다 1192장).
+        # 둘 다 넣으면 같은 사진이 훈련과 테스트에 나뉘어 들어가(데이터 누수) 점수가 부풀려질 수 있고,
+        # 눈 감음만 두 번 들어가 감음:뜸 비율도 치우친다. 그래서 둘 다 있으면 100×100만 쓴다.
+        names = set(d["dataset"])
+        if {"cew_100", "cew_highres"} <= names and not include_highres:
+            print("[안내] CEW 100×100과 고해상도가 같은 사진일 수 있어, 모델 학습·평가에는 100×100만 씁니다."
+                  " (둘 다 쓰려면 --include-highres)")
+            d = d[d["dataset"] != "cew_highres"].reset_index(drop=True)
         d["situation"] = "cew_" + d["label"]  # 상황 이름 (틀린 사례 분석용)
         d["group"] = d["dataset"] + ":" + d.index.astype(str)  # 사진은 한 장이 한 묶음
         parts.append(d)
@@ -148,7 +157,7 @@ def analyze_errors(test, preds):
     return out
 
 
-def why_better(tree, logistic):
+def why_better(tree, logistic, has_webcam):
     """모델이 어떤 입력을 중요하게 썼는지 (왜 규칙보다 나은지 설명용)."""
     imp = pd.Series(tree.feature_importances_, index=FEATURES).sort_values(ascending=False)
     coef = pd.Series(logistic[-1].coef_[0], index=FEATURES)
@@ -158,7 +167,9 @@ def why_better(tree, logistic):
                      "EAR만 쓰는 규칙은 '고개를 숙여 눈이 가늘어 보이는 것'과 '눈을 감은 것'을 구분할 수 없지만, "
                      "고개 각도를 함께 보면 구분할 수 있다.")
     else:
-        lines.append("- 결정 트리는 고개 각도를 거의 쓰지 않았다 → 이 데이터에서는 EAR만으로도 대부분 구분된다.")
+        lines.append("- 결정 트리는 고개 각도를 거의 쓰지 않았다 → 이 데이터에서는 EAR만으로도 대부분 구분된다."
+                     + ("" if has_webcam else
+                        " 단, 사진 데이터에는 고개를 숙인 사진이 거의 없어서 고개 각도가 쓸모 있는 상황(책 읽기 등)을 배울 기회가 없었다."))
     lines.append(f"- 로지스틱 회귀 가중치(표준화 후): " + ", ".join(f"`{f}` {v:+.2f}" for f, v in coef.items()) +
                  ". EAR 가중치가 음수면 'EAR이 작을수록 감음'이라는 뜻이다.")
     if abs(coef["head_pitch"]) > 0.2:  # 고개 각도를 의미 있게 쓴 경우만 설명
@@ -171,7 +182,7 @@ def why_better(tree, logistic):
     return lines
 
 
-def conclude(scores, train_acc, test, preds):
+def conclude(scores, train_acc, test, preds, has_webcam):
     """미리 정한 기준으로 프로그램에 쓸 방식을 고른다."""
     f1 = {m: s["F1"] for m, s in scores.items()}
     rule = f1["① 기준값 규칙"]
@@ -202,7 +213,12 @@ def conclude(scores, train_acc, test, preds):
     gap = train_acc.get("③ 결정 트리", 0) - scores["③ 결정 트리"]["정확도"]
     if gap > 0.05:
         lines.append(f"- 주의: 결정 트리의 훈련 정확도가 테스트보다 {gap:.1%} 높다 → 훈련 데이터에 맞춰진(과적합) 정도를 의심해야 한다.")
-    lines.append("- 한계: 웹캠 데이터는 한 사람(나)의 것이고 고개 각도는 보정 전 값이다. 다른 사람·다른 카메라에서는 다시 확인해야 한다.")
+    if has_webcam:
+        lines.append("- 한계: 웹캠 데이터는 한 사람(나)의 것이고 고개 각도는 보정 전 값이다. 다른 사람·다른 카메라에서는 다시 확인해야 한다.")
+    else:
+        lines.append("- 한계: 이번 학습·평가에는 CEW 사진만 썼고 웹캠 데이터는 없다. 사진은 대부분 정면 얼굴이라 "
+                     "책 읽기(고개 숙임)·웃기·고개 숙이고 눈 감기 같은 실제 공부 상황은 평가하지 못했다. "
+                     "→ 웹캠 데이터를 모은 뒤 다시 평가해야 한다 (추후 측정).")
     return decision, lines
 
 
@@ -267,7 +283,11 @@ def figures(plt, ko, scores, cms, tree, test, preds):
 # ── 실행 ────────────────────────────────────────────────────
 
 def main():
-    df = load()
+    parser = argparse.ArgumentParser(description="눈 뜸/감음 분류 모델 비교")
+    parser.add_argument("--include-highres", action="store_true",
+                        help="CEW 고해상도도 함께 쓰기 (100×100과 같은 사진이면 데이터 누수 위험)")
+    args = parser.parse_args()
+    df = load(args.include_highres)
     if df.empty:
         print("[오류] 전처리된 데이터가 없습니다. 먼저 python tools/eda_report.py 를 실행하세요.")
         return 1
@@ -292,8 +312,9 @@ def main():
     train_acc = {"② 로지스틱 회귀": accuracy_score(train_df["closed"], logistic.predict(train_df[FEATURES])),
                  "③ 결정 트리": accuracy_score(train_df["closed"], tree.predict(train_df[FEATURES]))}
     errors = analyze_errors(test, preds)
-    decision, conclusion = conclude(scores, train_acc, test, preds)
-    reasons = why_better(tree, logistic)
+    has_webcam = bool((df["dataset"] == "webcam").any())
+    decision, conclusion = conclude(scores, train_acc, test, preds, has_webcam)
+    reasons = why_better(tree, logistic, has_webcam)
 
     plt, ko = setup_font()
     made = figures(plt, ko, scores, cms, tree, test, preds)
