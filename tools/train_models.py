@@ -187,11 +187,18 @@ def conclude(scores, train_acc, test, preds, has_webcam):
     f1 = {m: s["F1"] for m, s in scores.items()}
     rule = f1["① 기준값 규칙"]
     lg, tr = f1["② 로지스틱 회귀"], f1["③ 결정 트리"]
+    # 미리 정한 규칙: 두 머신러닝 모델의 F1 차이가 0.01 이하이면 설명하기 쉬운 결정 트리를 '대표'로 비교한다
     best_ml = "③ 결정 트리" if tr >= lg - TREE_TOLERANCE else "② 로지스틱 회귀"
     gain = f1[best_ml] - rule
+    top = "② 로지스틱 회귀" if lg >= tr else "③ 결정 트리"  # F1이 가장 높은 머신러닝 모델
+    max_gain = f1[top] - rule
     lines = [f"- 판단 기준 (결과를 보기 전에 정함): 머신러닝 모델의 F1이 규칙보다 **{MIN_F1_GAIN} 이상** 높으면 바꾼다. "
-             f"두 머신러닝 모델의 차이가 {TREE_TOLERANCE} 이하이면, 규칙으로 옮기기 쉽고 설명하기 쉬운 **결정 트리**를 고른다.",
-             f"- F1: 규칙 {rule:.3f}, 로지스틱 {lg:.3f}, 결정 트리 {tr:.3f} → 가장 나은 머신러닝 모델 {best_ml} (규칙보다 {gain:+.3f})"]
+             f"두 머신러닝 모델의 차이가 {TREE_TOLERANCE} 이하이면, 규칙으로 옮기기 쉽고 설명하기 쉬운 **결정 트리**를 대표로 고른다.",
+             f"- F1: 규칙 {rule:.3f}, 로지스틱 {lg:.3f}, 결정 트리 {tr:.3f}. "
+             f"F1이 가장 높은 머신러닝 모델은 {top} (규칙보다 {max_gain:+.3f})."]
+    if best_ml != top:
+        lines.append(f"- 두 머신러닝 모델의 F1 차이가 {abs(lg - tr):.3f}로 {TREE_TOLERANCE} 이하라, 미리 정한 규칙에 따라 "
+                     f"**{best_ml}를 대표로** 비교한다 (규칙보다 {gain:+.3f}).")
     if gain >= MIN_F1_GAIN:
         decision = best_ml
         lines.append(f"- **결론: 프로그램에 {best_ml} 방식을 쓴다.** 규칙보다 F1이 {gain:.3f} 높아 기준을 넘었다.")
@@ -201,7 +208,13 @@ def conclude(scores, train_acc, test, preds, has_webcam):
             lines.append("- 로지스틱 회귀는 '가중치 × 숫자'의 합이라 프로그램에 식 한 줄로 옮길 수 있다 (표준화 평균·표준편차도 함께 옮겨야 함).")
     else:
         decision = "① 기준값 규칙"
-        lines.append(f"- **결론: 지금의 기준값 규칙을 유지한다.** 머신러닝 모델이 더 낫긴 해도 차이({gain:+.3f})가 기준({MIN_F1_GAIN})보다 작다. "
+        if max_gain < MIN_F1_GAIN:
+            why = (f"대표 모델({gain:+.3f})로 비교해도, F1이 가장 높은 모델({max_gain:+.3f})로 비교해도 "
+                   f"차이가 기준({MIN_F1_GAIN})보다 작다.")
+        else:
+            why = (f"대표 모델의 차이({gain:+.3f})가 기준({MIN_F1_GAIN})보다 작다. "
+                   f"단, {top}만 보면 {max_gain:+.3f}로 기준을 넘는다는 점을 함께 밝힌다.")
+        lines.append(f"- **결론: 지금의 기준값 규칙을 유지한다.** {why} "
                      "규칙이 더 단순하고, c 키 보정으로 사람마다 기준값을 맞출 수 있기 때문이다.")
     # 고개 숙임 상황 확인: 고른 방식이 '책 읽기'를 졸음으로 오판하거나 '고개 숙이고 감음'을 놓치는지
     for sit, what in (("head_down_closed", "고개 숙이고 눈 감음을 놓친 비율"), ("reading", "책 읽기를 감음으로 오판한 비율")):

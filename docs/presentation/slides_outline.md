@@ -1,5 +1,7 @@
 # 발표 슬라이드 구성 (10장, 8~10분)
 
+> ⚠️ **이 문서는 이전 초안입니다** (재실행 전 숫자 포함). 최신 원고는 [ppt_script.md](ppt_script.md)와 [poster_layout.md](poster_layout.md)를 보세요.
+
 > **숫자 출처**: `docs/presentation/generated/` (2026-12-01 실행 결과). 그래프는 모두 `generated/figures/`에 있습니다.
 > **추후 측정**: 웹캠 데이터 수집과 10분 평가 실험은 도구와 설계까지 완성했고, 측정은 발표 뒤에 할 예정입니다.
 > 발표에서는 "다음 단계"로 소개합니다.

@@ -133,7 +133,7 @@
 - [x] 그래프 글자가 한글로 나오는지 → 한글로 나옴
 - [ ] `git add docs/presentation/generated` → commit → push (숫자 요약과 그래프만, `data/`는 안 올라가는지 `git status`로 확인)
 - [x] `python tools/train_models.py` → 모델 비교 결과·그래프 4장 (`generated/model_results.md`)
-  - [ ] **(권장) 다시 실행**: 고친 스크립트는 100×100만 씀 (두 CEW 판 중복으로 인한 누수 방지) → 발표 숫자 갱신
+  - [x] **다시 실행** (2026-12-01, 100×100만): F1 규칙 0.961 / 로지스틱 0.969 / 트리 0.962 → 규칙 유지, 발표 숫자 갱신 완료
   - [x] 결론으로 고른 방식: **기준값 규칙 유지** (F1 규칙 0.975 / 로지스틱 0.975 / 트리 0.979)
   - [ ] 책 읽기 오판·고개 숙이고 감음 놓침 비율 확인 ← 웹캠 데이터 필요 (추후 측정). 단, CEW에서도 현재 프로그램 규칙이 감은 눈을 5장 더 놓침
 - [ ] 평가 실험: `python main.py --experiment` → `c` 보정 → `e` 시작 → 10분 → `q` ← **추후 측정**
@@ -170,6 +170,8 @@
 | 2026-12-01 | Windows (사용자) | CEW 100×100 확보(눈 뜸 1231 / 감음 1192), extract_photo_features → eda_report → train_models 실행, 결과 push (f1a4c3c). 웹캠 수집·10분 실험은 아직 안 함 |
 | 2026-12-01 | 클라우드(Claude) | 실제 결과로 slides_outline·poster_summary 숫자 채움 (웹캠·실험은 '추후 측정'), model_results.md 한계 문장 수정, 두 CEW 판 중복(누수) 가능성 발견 → train_models는 100×100만 쓰도록 수정, eda_report 그림 3 제목·'고개 숙인 사진 비율' 특징 추가 |
 | 2026-12-01 | 클라우드(Claude) | 수행평가 평가요소에 맞춘 최종 원고: `docs/presentation/ppt_script.md`(12장+예비 2장, 발표 대본·예상 질문·제출 체크·동료 평가 메모), `poster_layout.md`(3단 배치·전체 글) |
+| 2026-12-01 | Windows (사용자) | CEW 100×100만으로 train_models 재실행, 결과 push (80b0239): 훈련 1,677 / 테스트 719, F1 규칙 0.961 / 로지스틱 0.969 / 트리 0.962 → 규칙 유지 |
+| 2026-12-01 | 클라우드(Claude) | ppt_script·poster_layout를 재실행 결과로 수정 (결론 근거: 놓친 졸음 3·재현율 0.991, 대표 모델 규칙 설명, 고개 숙인 사진 2.0%, 바이브코딩 '누가 확인했나' 구분, 98.4% 통일, CEW DOI, 이름), train_models 결론 문장 정확하게 수정 |
 
 ## 메모 / 문제점
 
